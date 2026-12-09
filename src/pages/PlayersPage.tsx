@@ -14,7 +14,8 @@ import { keys } from '@/data/keys'
 import { deletePlayer, removePhoto, savePlayer, uploadPlayerPhoto, usePlayers } from '@/data/players'
 import type { Foot, Player, PlayerInput } from '@/lib/db'
 import { photoUrl } from '@/lib/supabase'
-import { cn, errorMessage, initials, plural } from '@/lib/utils'
+import { cn, errorMessage, plural } from '@/lib/utils'
+import { PlayerIcon } from '@/components/ui/player-icon'
 
 export function PlayersPage() {
   const { group, isAdmin } = useCurrentGroup()
@@ -85,7 +86,7 @@ export function PlayersPage() {
                   !p.is_active && 'opacity-60',
                 )}
               >
-                <Avatar name={p.name} path={p.photo_path} className="size-14 text-base" />
+                <Avatar name={p.name} path={p.photo_path} className="size-14" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate font-bold">{p.name}</span>
@@ -215,8 +216,8 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
     >
       <fieldset disabled={readOnly || busy} className="flex flex-col gap-5">
         <div className="flex items-center gap-4">
-          <span className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-tinta bg-primary-soft font-display text-2xl text-primary">
-            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : initials(name)}
+          <span className={cn('relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full', preview && 'border-2 border-tinta bg-primary-soft')}>
+            {preview ? <img src={preview} alt="" className="size-full object-cover" /> : <PlayerIcon name={name.trim() || '?'} className="size-full" />}
           </span>
           {!readOnly && (
             <div>

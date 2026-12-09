@@ -294,7 +294,7 @@ function Lineup({ team, match, rows, players }: { team: 'A' | 'B'; match: Match;
           const p = players.get(r.player_id)
           return (
             <li key={r.id} className="flex items-center gap-2 text-sm">
-              <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7 text-xs" />
+              <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7" />
               <span className="flex-1 truncate">{p?.name ?? 'Jogador removido'}</span>
               {r.joined_as_sub && <Badge variant="outline">entrou</Badge>}
               {r.status === 'subbed_out' && <Badge variant="outline">saiu</Badge>}

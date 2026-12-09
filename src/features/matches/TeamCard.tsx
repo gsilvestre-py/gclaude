@@ -77,7 +77,7 @@ export function TeamCard({
               onClick={() => onPlayerClick?.(p)}
               className={cn('flex w-full items-center gap-3 px-4 py-2.5 text-left', onPlayerClick && 'transition hover:bg-muted')}
             >
-              <Avatar name={p.name} path={p.photo_path} className="size-9" />
+              <Avatar name={p.name} path={p.photo_path} kit={{ shirt: c.bg, trim: c.fg }} className="size-9" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{p.name}</span>
                 <PlayerEventIcons playerId={p.id} events={events} />

@@ -1,7 +1,8 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
-import { cn, initials } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { photoUrl } from '@/lib/supabase'
+import { PlayerIcon, type Kit } from './player-icon'
 
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn('size-5 animate-spin text-primary', className)} aria-label="Carregando" />
@@ -29,11 +30,13 @@ export function Badge({ className, variant = 'default', ...props }: HTMLAttribut
   return <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular', badgeVariants[variant], className)} {...props} />
 }
 
-export function Avatar({ name, path, className }: { name: string; path?: string | null; className?: string }) {
+/** The player's photo or, without one, the little player with their initials. `kit` dresses
+ *  the little player in a team's colours. */
+export function Avatar({ name, path, kit, className }: { name: string; path?: string | null; kit?: Kit; className?: string }) {
   const src = photoUrl(path)
   return (
-    <span className={cn('relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-sm font-bold text-primary', className)}>
-      {src ? <img src={src} alt="" className="size-full object-cover" loading="lazy" /> : initials(name)}
+    <span className={cn('relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full', src && 'bg-primary-soft', className)}>
+      {src ? <img src={src} alt="" className="size-full object-cover" loading="lazy" /> : <PlayerIcon name={name} kit={kit} className="size-full" />}
     </span>
   )
 }

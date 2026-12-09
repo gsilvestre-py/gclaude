@@ -76,7 +76,7 @@ export function RankingPage() {
                         <td className="px-4 py-2 font-display text-lg tabular">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td>
                         <td className="px-2 py-2">
                           <span className="flex items-center gap-2 font-semibold">
-                            <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7 text-xs" />
+                            <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7" />
                             {p?.name ?? 'Jogador removido'}
                           </span>
                         </td>

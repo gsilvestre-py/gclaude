@@ -75,7 +75,7 @@ export function StatsPage() {
                       <tr key={t.playerId} className="border-b border-tinta/15 last:border-0">
                         <td className="px-4 py-2">
                           <span className="flex items-center gap-2 font-semibold">
-                            <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7 text-xs" />
+                            <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7" />
                             {p?.name ?? 'Jogador removido'}
                           </span>
                         </td>
