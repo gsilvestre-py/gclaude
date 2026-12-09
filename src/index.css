@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-background: hsl(210 20% 97%);
+  --color-foreground: hsl(210 25% 10%);
+  --color-card: hsl(0 0% 100%);
+  --color-card-foreground: hsl(210 25% 10%);
+
+  /* Brand green, deepened from the original app for readable white text. */
+  --color-primary: hsl(147 82% 24%);
+  --color-primary-hover: hsl(147 82% 20%);
+  --color-primary-foreground: hsl(0 0% 100%);
+  --color-primary-soft: hsl(145 60% 93%);
+  --color-brand: hsl(145 80% 42%);
+
+  --color-secondary: hsl(210 70% 12%);
+  --color-secondary-foreground: hsl(0 0% 100%);
+
+  --color-muted: hsl(210 20% 94%);
+  --color-muted-foreground: hsl(210 10% 40%);
+  --color-accent: hsl(45 95% 58%);
+  --color-destructive: hsl(0 72% 48%);
+  --color-destructive-soft: hsl(0 80% 96%);
+  --color-border: hsl(210 20% 87%);
+  --color-ring: hsl(145 80% 36%);
+
+  --radius-card: 0.875rem;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-background text-foreground font-sans antialiased;
+}
+
+.bg-hero {
+  background-image: linear-gradient(135deg, hsl(145 80% 36%), hsl(210 70% 12%));
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
