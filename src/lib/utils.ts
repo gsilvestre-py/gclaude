@@ -5,6 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** Shown when the Supabase project still requires e-mail confirmation on sign-up. */
+export const CONFIRM_EMAIL_ON_MESSAGE =
+  'O cadastro por nome de usuário precisa da confirmação de e-mail desligada no Supabase: ' +
+  'Authentication → Sign In / Providers → Email → desligue "Confirm email" e salve.'
+
 /** Turns Supabase/Postgres errors into messages a person can act on. */
 export function errorMessage(error: unknown): string {
   const e = error as { code?: string; message?: string } | null
@@ -19,9 +24,16 @@ export function errorMessage(error: unknown): string {
     case 'P0001':
       return message
   }
-  if (/Invalid login credentials/i.test(message)) return 'E-mail ou senha incorretos.'
-  if (/Email not confirmed/i.test(message)) return 'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.'
-  if (/User already registered/i.test(message)) return 'Já existe uma conta com este e-mail.'
+  if (/Invalid login credentials/i.test(message)) return 'Usuário ou senha incorretos.'
+  if (/User already registered/i.test(message)) return 'Esse nome de usuário já está em uso. Escolha outro.'
+  // Confirmation e-mails cannot reach a username account (see lib/username.ts).
+  if (
+    e?.code === 'email_address_invalid' ||
+    e?.code === 'email_address_not_authorized' ||
+    /Email not confirmed|Error sending confirmation|Email address .* (is invalid|cannot be used)|not authorized/i.test(message)
+  ) {
+    return CONFIRM_EMAIL_ON_MESSAGE
+  }
   if (/Password should be at least/i.test(message)) return 'A senha precisa ter pelo menos 6 caracteres.'
   if (/Failed to fetch|NetworkError/i.test(message)) return 'Sem conexão com o servidor. Verifique sua internet.'
   return message

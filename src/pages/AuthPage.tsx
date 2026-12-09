@@ -7,7 +7,11 @@ import { Field, Input } from '@/components/ui/form'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/data/auth'
 import { supabase } from '@/lib/supabase'
-import { errorMessage } from '@/lib/utils'
+import { loginEmail, normalizeUsername, usernameProblem } from '@/lib/username'
+import { CONFIRM_EMAIL_ON_MESSAGE, errorMessage } from '@/lib/utils'
+
+// Phones capitalize and autocorrect the first word; a username must stay as typed.
+const usernameInputProps = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const
 
 export function AuthPage() {
   const { session } = useAuth()
@@ -15,17 +19,17 @@ export function AuthPage() {
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   const [busy, setBusy] = useState(false)
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [repeat, setRepeat] = useState('')
   const [name, setName] = useState('')
-  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false)
 
   if (session) return <Navigate to={from} replace />
 
   const signIn = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(username), password })
     setBusy(false)
     if (error) return toast.error(errorMessage(error))
     navigate(from, { replace: true })
@@ -33,20 +37,22 @@ export function AuthPage() {
 
   const signUp = async (e: FormEvent) => {
     e.preventDefault()
+    const user = normalizeUsername(username)
+    const problem = usernameProblem(user)
+    if (problem) return toast.error(problem)
+    if (password !== repeat) return toast.error('As senhas não são iguais.')
     setBusy(true)
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: loginEmail(user),
       password,
-      options: { data: { display_name: name.trim() || undefined }, emailRedirectTo: window.location.origin },
+      options: { data: { display_name: name.trim() || user } },
     })
     setBusy(false)
     if (error) return toast.error(errorMessage(error))
-    if (!data.session) {
-      // Projects with e-mail confirmation on return no session until the link is clicked.
-      setAwaitingConfirmation(true)
-      return
-    }
-    toast.success('Conta criada!')
+    // No session means the project still asks for e-mail confirmation, which a
+    // username account can never complete.
+    if (!data.session) return toast.error(CONFIRM_EMAIL_ON_MESSAGE, { duration: 15000 })
+    toast.success(`Conta criada! Seu usuário é ${user}.`)
     navigate('/grupos', { replace: true })
   }
 
@@ -61,51 +67,45 @@ export function AuthPage() {
           <p className="text-sm text-muted-foreground">Gerencie suas peladas como um profissional</p>
         </div>
 
-        {awaitingConfirmation ? (
-          <div className="rounded-xl bg-primary-soft p-4 text-sm text-primary">
-            Enviamos um link de confirmação para <strong>{email}</strong>. Abra seu e-mail, confirme a conta e depois
-            entre aqui.
-            <Button variant="outline" className="mt-3 w-full" onClick={() => setAwaitingConfirmation(false)}>
-              Voltar para entrar
-            </Button>
-          </div>
-        ) : (
-          <Tabs defaultValue="login">
-            <TabsList className="mb-5">
-              <TabsTrigger value="login">Entrar</TabsTrigger>
-              <TabsTrigger value="signup">Cadastrar</TabsTrigger>
-            </TabsList>
-            <TabsContent value="login">
-              <form onSubmit={signIn} className="flex flex-col gap-4">
-                <Field label="E-mail" htmlFor="login-email">
-                  <Input id="login-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </Field>
-                <Field label="Senha" htmlFor="login-password">
-                  <Input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-                </Field>
-                <Button type="submit" size="lg" disabled={busy}>
-                  {busy ? 'Entrando...' : 'Entrar'}
-                </Button>
-              </form>
-            </TabsContent>
-            <TabsContent value="signup">
-              <form onSubmit={signUp} className="flex flex-col gap-4">
-                <Field label="Seu nome" htmlFor="signup-name">
-                  <Input id="signup-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como te chamam na pelada" />
-                </Field>
-                <Field label="E-mail" htmlFor="signup-email">
-                  <Input id="signup-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </Field>
-                <Field label="Senha" htmlFor="signup-password" hint="Mínimo de 6 caracteres">
-                  <Input id="signup-password" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-                </Field>
-                <Button type="submit" size="lg" disabled={busy}>
-                  {busy ? 'Cadastrando...' : 'Criar conta'}
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
-        )}
+        <Tabs defaultValue="login">
+          <TabsList className="mb-5">
+            <TabsTrigger value="login">Entrar</TabsTrigger>
+            <TabsTrigger value="signup">Cadastrar</TabsTrigger>
+          </TabsList>
+          <TabsContent value="login">
+            <form onSubmit={signIn} className="flex flex-col gap-4">
+              <Field label="Nome de usuário" htmlFor="login-username">
+                <Input id="login-username" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} {...usernameInputProps} />
+              </Field>
+              <Field label="Senha" htmlFor="login-password">
+                <Input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
+              <Button type="submit" size="lg" disabled={busy}>
+                {busy ? 'Entrando...' : 'Entrar'}
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">Esqueceu a senha? Peça ao responsável pelo app para criar uma nova.</p>
+            </form>
+          </TabsContent>
+          <TabsContent value="signup">
+            <form onSubmit={signUp} className="flex flex-col gap-4">
+              <Field label="Seu nome" htmlFor="signup-name">
+                <Input id="signup-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como te chamam na pelada" />
+              </Field>
+              <Field label="Nome de usuário" htmlFor="signup-username" hint="Letras, números, ponto, hífen ou _ (ex.: joao.silva). É com ele que você entra.">
+                <Input id="signup-username" autoComplete="username" required maxLength={20} value={username} onChange={(e) => setUsername(e.target.value)} {...usernameInputProps} />
+              </Field>
+              <Field label="Senha" htmlFor="signup-password" hint="Mínimo de 6 caracteres">
+                <Input id="signup-password" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
+              <Field label="Repita a senha" htmlFor="signup-repeat">
+                <Input id="signup-repeat" type="password" autoComplete="new-password" required minLength={6} value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+              </Field>
+              <Button type="submit" size="lg" disabled={busy}>
+                {busy ? 'Cadastrando...' : 'Criar conta'}
+              </Button>
+            </form>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   )
