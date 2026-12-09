@@ -1,0 +1,74 @@
+import type { HTMLAttributes, ReactNode } from 'react'
+import { Loader2 } from 'lucide-react'
+import { cn, initials } from '@/lib/utils'
+import { photoUrl } from '@/lib/supabase'
+
+export function Spinner({ className }: { className?: string }) {
+  return <Loader2 className={cn('size-5 animate-spin text-primary', className)} aria-label="Carregando" />
+}
+
+export function PageLoader() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <Spinner className="size-8" />
+    </div>
+  )
+}
+
+const badgeVariants = {
+  default: 'bg-muted text-foreground',
+  primary: 'bg-primary-soft text-primary',
+  win: 'bg-primary-soft text-primary',
+  draw: 'bg-amber-100 text-amber-800',
+  loss: 'bg-destructive-soft text-destructive',
+  outline: 'border border-border text-muted-foreground',
+  dark: 'bg-secondary text-secondary-foreground',
+} as const
+
+export function Badge({ className, variant = 'default', ...props }: HTMLAttributes<HTMLSpanElement> & { variant?: keyof typeof badgeVariants }) {
+  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular', badgeVariants[variant], className)} {...props} />
+}
+
+export function Avatar({ name, path, className }: { name: string; path?: string | null; className?: string }) {
+  const src = photoUrl(path)
+  return (
+    <span className={cn('relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-sm font-bold text-primary', className)}>
+      {src ? <img src={src} alt="" className="size-full object-cover" loading="lazy" /> : initials(name)}
+    </span>
+  )
+}
+
+export function EmptyState({ icon, title, description, action }: { icon: ReactNode; title: string; description?: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-border bg-card px-6 py-10 text-center">
+      <div className="mb-1 text-muted-foreground [&_svg]:size-10">{icon}</div>
+      <p className="font-semibold">{title}</p>
+      {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  )
+}
+
+export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+export function StatTile({ label, value, icon }: { label: string; value: ReactNode; icon?: ReactNode }) {
+  return (
+    <div className="rounded-card border border-border bg-card p-3 sm:p-4">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground [&_svg]:size-4">
+        {icon}
+        {label}
+      </div>
+      <div className="mt-1 text-2xl font-extrabold tabular">{value}</div>
+    </div>
+  )
+}

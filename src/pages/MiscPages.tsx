@@ -1,0 +1,32 @@
+import { Link } from 'react-router-dom'
+import { Trophy } from 'lucide-react'
+
+export function NotFoundPage() {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
+      <p className="text-6xl font-extrabold text-primary">404</p>
+      <p className="text-muted-foreground">Página não encontrada.</p>
+      <Link to="/" className="font-semibold text-primary underline">
+        Voltar ao início
+      </Link>
+    </div>
+  )
+}
+
+export function SetupRequiredPage() {
+  return (
+    <div className="bg-hero flex min-h-dvh items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl">
+        <div className="mb-3 flex items-center gap-2 text-lg font-bold">
+          <Trophy className="size-6 text-primary" /> Pelada Pro: configuração pendente
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Falta conectar o app ao Supabase. Crie um arquivo <code className="rounded bg-muted px-1">.env.local</code> com:
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-lg bg-secondary p-3 text-xs text-secondary-foreground">
+          VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co{'\n'}VITE_SUPABASE_ANON_KEY=sua-chave-publica
+        </pre>
+      </div>
+    </div>
+  )
+}

@@ -36,6 +36,8 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // The entry chunk is mostly React, Supabase and the router (~200 kB gzip); the PWA caches it.
+  build: { chunkSizeWarningLimit: 700 },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

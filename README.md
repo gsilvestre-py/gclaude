@@ -1,32 +1,90 @@
-# React + TypeScript + Vite
+# Pelada Pro
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+App para organizar peladas pelo celular: lista de chegada, sorteio de times, partida ao vivo com placar e cronômetro, rodízio de quem sai, histórico, estatísticas e ranking.
 
-Currently, two official plugins are available:
+É um web app (PWA): abre no navegador e pode ser instalado na tela inicial do Android e do iPhone. Os dados ficam no Supabase, então todos os celulares do grupo veem a mesma partida em tempo real.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## O que tem
 
-## React Compiler
+- **Grupos**: cada pelada é um grupo. Quem cria é administrador; só administradores alteram dados.
+- **Peladeiros**: foto, até 3 posições, atributos de 1 a 10 (jogador de linha ou goleiro), camisa, pé preferido, ativo/inativo. A nota é calculada a partir dos atributos.
+- **Partidas**
+  - Lista de chegada com reordenação.
+  - Sorteio em 3 modos: ordem de chegada, nível técnico, ou ordem + nível técnico.
+  - Cores dos times, ajuste manual antes de começar.
+  - Cronômetro sincronizado pelo servidor, tempos, pausa, aviso sonoro no fim do tempo.
+  - Gol (com assistência), gol contra, cartões, substituição, jogador que saiu, desfazer o último lance (inclusive substituição).
+  - Limite de gols encerra a partida automaticamente.
+  - "Quem sai?": entram os próximos da fila; se faltar gente, completa com quem jogou menos hoje.
+- **Histórico**: partidas por dia ou período, detalhes, edição e exclusão de lances (placar e resultados são recalculados).
+- **Estatísticas e Ranking**: Vitória = 3, Empate = 1, Gol = 0,5, Assistência = 0,3.
+- **Configurações**: jogadores por time, número e duração dos tempos, limite de gols, contar gols contra, manter a tela ligada.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Correções em relação ao app antigo
 
-## Expanding the Oxlint configuration
+- Editar um goleiro não apaga mais os atributos de goleiro.
+- Quem entra como substituto recebe vitória/empate/derrota e seus gols contam no ranking.
+- Fila, times e partida ficam no banco, não no navegador: sincronizam entre celulares e não se misturam entre grupos.
+- Cancelar uma partida não deixa partida "em andamento" perdida no banco.
+- Editar um lance no histórico recalcula placar, assistências e resultados.
+- As configurações de número de tempos, gols contra (nas estatísticas) e tela ligada agora funcionam.
+- Jogador expulso não pode voltar na mesma partida.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Configuração
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+### 1. Criar o projeto no Supabase
+
+1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
+2. No painel, abra **SQL Editor**, cole o conteúdo de `supabase/migrations/20261209120000_initial_schema.sql` e execute.
+   - Ou, com a [CLI do Supabase](https://supabase.com/docs/guides/cli): `supabase link --project-ref <ref>` e `supabase db push`.
+3. Em **Authentication → Providers → Email**, decida se quer exigir confirmação de e-mail. O app funciona dos dois jeitos.
+4. Em **Authentication → URL Configuration**, coloque o endereço onde o app vai rodar (ex.: `https://seu-app.vercel.app`).
+
+### 2. Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` e preencha com os dados de **Project Settings → API**:
+
+```
+VITE_SUPABASE_URL=https://<seu-projeto>.supabase.co
+VITE_SUPABASE_ANON_KEY=<chave anon / publishable>
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Use só a chave **anon** (pública). Nunca coloque a chave `service_role` no app.
+
+### 3. Rodar
+
+```bash
+npm install
+npm run dev        # desenvolvimento em http://localhost:5173
+npm run build      # gera a versão de produção em dist/
+```
+
+### 4. Publicar
+
+Qualquer hospedagem de site estático serve (Vercel, Netlify, Cloudflare Pages). Configure as duas variáveis de ambiente e faça todas as rotas apontarem para `index.html` (SPA).
+
+## Testes
+
+```bash
+npm test             # regras de sorteio, rodízio, estatísticas, relógio e nota
+npm run typecheck
+npm run lint
+```
+
+O banco tem um teste de cenário completo (permissões, partida, substituição, desfazer, encerrar, edição no histórico, exclusão de grupo) que roda num PostgreSQL local:
+
+```bash
+PGHOST=... PGPORT=... supabase/tests/run_local.sh
+```
+
+## Estrutura
+
+```
+supabase/migrations/   esquema do banco, regras de acesso (RLS), funções e storage
+supabase/tests/        teste de cenário do banco
+src/domain/            regras puras (sorteio, rodízio, estatísticas, relógio, nota) com testes
+src/data/              acesso ao Supabase (consultas, funções, tempo real)
+src/features/matches/  tela de partidas (chegada, sorteio, jogo ao vivo, próximos)
+src/pages/             demais telas
+src/components/        componentes de interface
+```

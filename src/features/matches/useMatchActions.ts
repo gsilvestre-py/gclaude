@@ -1,0 +1,316 @@
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { useConfirm } from '@/components/ui/confirm'
+import { teamColor } from '@/domain/colors'
+import { rotate, type Leaving } from '@/domain/rotation'
+import { drawTeams, DRAW_MODES } from '@/domain/teams'
+import type { DrawMode } from '@/domain/types'
+import { keys } from '@/data/keys'
+import { fetchDayGames, fetchLineup, fetchMatch, removeFromQueue, updateMatch } from '@/data/matchday'
+import { useRefreshMatch } from '@/data/realtime'
+import { rpc } from '@/data/rpc'
+import type { Match, Player } from '@/lib/db'
+import { errorMessage, localDateISO } from '@/lib/utils'
+import { EVENT_TEXT } from './events'
+import type { MatchState } from './useMatchState'
+
+
+export function colorsKey(groupId: string) {
+  return `pelada:colors:${groupId}`
+}
+
+/** All the writes of the Partidas screen, with busy state, toasts and cache refresh. */
+export function useMatchActions(state: MatchState) {
+  const { group, day, match } = state
+  const n = group.players_per_team
+  const queryClient = useQueryClient()
+  const refreshMatch = useRefreshMatch()
+  const confirm = useConfirm()
+  const [busy, setBusy] = useState(false)
+
+  const run = async <T,>(work: () => Promise<T>, success?: string): Promise<T | undefined> => {
+    setBusy(true)
+    try {
+      const result = await work()
+      await refreshMatch()
+      if (success) toast.success(success)
+      return result
+    } catch (err) {
+      toast.error(errorMessage(err))
+      return undefined
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const ensureDay = async () => {
+    if (day) return day.id
+    const opened = await rpc.openMatchDay(group.id, localDateISO())
+    await queryClient.invalidateQueries({ queryKey: keys.openDay(group.id) })
+    return opened.id
+  }
+
+  const savedColors = (): [string, string] => {
+    const raw = localStorage.getItem(colorsKey(group.id))
+    const [a, b] = raw ? raw.split(',') : []
+    return a && b && a !== b ? [a, b] : ['red', 'blue']
+  }
+
+  const ids = (list: Player[]) => list.map((p) => p.id)
+
+  /** Rebuild the draft with new lineups (same colours and mode). */
+  const resaveDraft = async (draft: Match, teamA: Player[], teamB: Player[]) =>
+    rpc.saveDraft({
+      dayId: day!.id,
+      teamA: ids(teamA),
+      teamB: ids(teamB),
+      colorA: draft.team_a_color,
+      colorB: draft.team_b_color,
+      mode: 'manual',
+    })
+
+  return {
+    busy,
+    savedColors,
+
+    openDay: () => run(() => ensureDay(), 'Pelada de hoje aberta!'),
+
+    addArrival: (player: Player) =>
+      run(async () => {
+        const dayId = await ensureDay()
+        await rpc.addToQueue(dayId, player.id)
+      }, `${player.name} chegou`),
+
+    removeArrival: async (player: Player) => {
+      if (!day) return
+      const ok = await confirm({
+        title: `Tirar ${player.name} da lista?`,
+        description: 'Ele sai da fila de hoje. Se voltar, entra no fim da fila.',
+        confirmLabel: 'Tirar da lista',
+        destructive: true,
+      })
+      if (ok) await run(() => removeFromQueue(day.id, player.id), `${player.name} saiu da lista`)
+    },
+
+    moveInLine: (playerId: string, delta: -1 | 1) => {
+      if (!day) return
+      const order = state.line.map((p) => p.id)
+      const i = order.indexOf(playerId)
+      const j = i + delta
+      if (i < 0 || j < 0 || j >= order.length) return
+      ;[order[i], order[j]] = [order[j], order[i]]
+      return run(() => rpc.reorderQueue(day.id, order))
+    },
+
+    swapInLine: (aId: string, bId: string) => {
+      if (!day) return
+      const order = state.line.map((p) => p.id)
+      const i = order.indexOf(aId)
+      const j = order.indexOf(bId)
+      if (i < 0 || j < 0) return
+      ;[order[i], order[j]] = [order[j], order[i]]
+      return run(() => rpc.reorderQueue(day.id, order), 'Posições trocadas')
+    },
+
+    draw: async (mode: DrawMode) => {
+      if (!day) return false
+      if (match && match.status !== 'draft') {
+        toast.error('Finalize a partida atual antes de sortear novos times.')
+        return false
+      }
+      if (match?.status === 'draft') {
+        const ok = await confirm({
+          title: 'Sortear de novo?',
+          description: 'Os times já montados serão desfeitos e todos voltam para a fila.',
+          confirmLabel: 'Sortear de novo',
+        })
+        if (!ok) return false
+      }
+      // With a draft on the pitch, its players go back to the line in their original order.
+      const line = match?.status === 'draft'
+        ? state.queueOrder.map((id) => state.byId.get(id)).filter((p): p is Player => !!p)
+        : state.line
+      if (line.length < 2 * n) {
+        toast.error(`São necessários pelo menos ${2 * n} jogadores na fila.`)
+        return false
+      }
+      const [colorA, colorB] = match ? [match.team_a_color, match.team_b_color] : savedColors()
+      const lineup = drawTeams(line, n, mode, Math.random)
+      const title = DRAW_MODES.find((m) => m.value === mode)?.title
+      const result = await run(async () => {
+        await rpc.saveDraft({ dayId: day.id, teamA: ids(lineup.teamA), teamB: ids(lineup.teamB), colorA, colorB, mode })
+        await rpc.reorderQueue(day.id, ids(lineup.queue))
+        return true
+      }, `Times sorteados (${title})`)
+      return !!result
+    },
+
+    setColors: async (colorA: string, colorB: string) => {
+      if (colorA === colorB) {
+        toast.error('Os dois times precisam de cores diferentes.')
+        return
+      }
+      localStorage.setItem(colorsKey(group.id), `${colorA},${colorB}`)
+      if (match) await run(() => updateMatch(match.id, { team_a_color: colorA, team_b_color: colorB }))
+      else await queryClient.invalidateQueries({ queryKey: ['active-match'] })
+    },
+
+    replaceInDraft: (outPlayer: Player, inPlayer: Player) => {
+      if (!match || !day) return
+      const swap = (team: Player[]) => team.map((p) => (p.id === outPlayer.id ? inPlayer : p))
+      // The player leaving the team takes the incoming player's place in the line.
+      const order = [...state.queueOrder]
+      const i = order.indexOf(outPlayer.id)
+      const j = order.indexOf(inPlayer.id)
+      if (i >= 0 && j >= 0) [order[i], order[j]] = [order[j], order[i]]
+      return run(async () => {
+        await resaveDraft(match, swap(state.teamA), swap(state.teamB))
+        await rpc.reorderQueue(day.id, order)
+      }, `${inPlayer.name} entrou no lugar de ${outPlayer.name}`)
+    },
+
+    removeFromDraft: (player: Player) => {
+      if (!match || !day) return
+      const order = [...state.queueOrder.filter((id) => id !== player.id), player.id]
+      return run(async () => {
+        await resaveDraft(
+          match,
+          state.teamA.filter((p) => p.id !== player.id),
+          state.teamB.filter((p) => p.id !== player.id),
+        )
+        await rpc.reorderQueue(day.id, order)
+      }, `${player.name} voltou para o fim da fila`)
+    },
+
+    addToDraft: (player: Player, team: 'A' | 'B') => {
+      if (!match) return
+      return run(
+        () =>
+          resaveDraft(
+            match,
+            team === 'A' ? [...state.teamA, player] : state.teamA,
+            team === 'B' ? [...state.teamB, player] : state.teamB,
+          ),
+        `${player.name} entrou no time`,
+      )
+    },
+
+    cancelDraft: async () => {
+      if (!match) return
+      const ok = await confirm({
+        title: 'Desfazer os times?',
+        description: 'Os jogadores voltam para a fila na ordem de chegada.',
+        confirmLabel: 'Desfazer',
+      })
+      if (ok) await run(() => updateMatch(match.id, { status: 'cancelled' }), 'Times desfeitos')
+    },
+
+    start: () => match && run(() => rpc.startMatch(match.id), 'Bola rolando!'),
+    pause: () => match && run(() => rpc.clock(match.id, 'pause')),
+    resume: () => match && run(() => rpc.clock(match.id, 'resume')),
+    nextPeriod: () => match && run(() => rpc.clock(match.id, 'next_period'), 'Intervalo. Retome quando o próximo tempo começar.'),
+
+    record: async (type: 'goal' | 'own_goal' | 'yellow_card' | 'red_card' | 'removed', player: Player, assist?: Player | null) => {
+      if (!match) return
+      const label =
+        type === 'goal'
+          ? `Gol de ${player.name}${assist ? ` (assistência de ${assist.name})` : ''}!`
+          : `${EVENT_TEXT[type]}: ${player.name}`
+      await run(() => rpc.recordEvent(match.id, type, player.id, assist?.id ?? null), label)
+      if ((type === 'goal' || type === 'own_goal') && match.goal_limit) {
+        const fresh = await fetchMatch(match.id).catch(() => null)
+        const top = Math.max(fresh?.team_a_score ?? 0, fresh?.team_b_score ?? 0)
+        if (top >= match.goal_limit) return 'goal-limit' as const
+      }
+      return undefined
+    },
+
+    substitute: (outPlayer: Player, inPlayer: Player) =>
+      match && run(() => rpc.substitute(match.id, outPlayer.id, inPlayer.id), `${inPlayer.name} entrou no lugar de ${outPlayer.name}`),
+
+    /** Undoes the most recent event; `description` says which one in the confirmation. */
+    undo: async (description?: string) => {
+      if (!match) return
+      const ok = await confirm({ title: 'Desfazer o último lance?', description, confirmLabel: 'Desfazer' })
+      if (!ok) return
+      await run(() => rpc.undoLastEvent(match.id), 'Lance desfeito')
+    },
+
+    finish: async () => {
+      if (!match) return false
+      const ok = await confirm({
+        title: 'Encerrar a partida?',
+        description: 'O placar é registrado e o resultado vai para o histórico e o ranking.',
+        confirmLabel: 'Encerrar',
+      })
+      if (!ok) return false
+      const done = await run(async () => {
+        await rpc.finishMatch(match.id)
+        return true
+      }, 'Partida encerrada!')
+      return !!done
+    },
+
+    cancelMatch: async () => {
+      if (!match) return
+      const ok = await confirm({
+        title: 'Cancelar esta partida?',
+        description: 'Ela não conta no histórico nem nas estatísticas. Os lances registrados são descartados.',
+        confirmLabel: 'Cancelar partida',
+        destructive: true,
+      })
+      if (ok) await run(() => updateMatch(match.id, { status: 'cancelled', running_since: null }), 'Partida cancelada')
+    },
+
+    /** After a match ends: who leaves, and the next lineup. */
+    rotateAfter: (finished: Match, leaving: Leaving) =>
+      run(async () => {
+        if (!day) return
+        const [lineupRows, gamesToday] = await Promise.all([fetchLineup(finished.id), fetchDayGames(day.id)])
+        const pick = (team: 'A' | 'B') =>
+          lineupRows
+            .filter((r) => r.team === team && r.status === 'playing')
+            .map((r) => state.byId.get(r.player_id))
+            .filter((p): p is Player => !!p)
+        const teamA = pick('A')
+        const teamB = pick('B')
+        const onPitch = new Set([...teamA, ...teamB].map((p) => p.id))
+        const line = state.queueOrder
+          .filter((id) => !onPitch.has(id))
+          .map((id) => state.byId.get(id))
+          .filter((p): p is Player => !!p)
+        const next = rotate({ teamA, teamB, line, leaving, playersPerTeam: n, gamesToday, rng: Math.random })
+        await rpc.saveDraft({
+          dayId: day.id,
+          teamA: ids(next.teamA),
+          teamB: ids(next.teamB),
+          colorA: finished.team_a_color,
+          colorB: finished.team_b_color,
+          mode: 'rotation',
+        })
+        await rpc.reorderQueue(day.id, ids(next.queue))
+        const entered = [...next.teamA, ...next.teamB].filter((p) => !onPitch.has(p.id))
+        const staying = new Set([...next.teamA, ...next.teamB].map((p) => p.id))
+        const left = [...teamA, ...teamB].filter((p) => !staying.has(p.id))
+        toast.success(`Entraram: ${entered.map((p) => p.name).join(', ') || 'ninguém'}`, {
+          description: `Saíram: ${left.map((p) => p.name).join(', ') || 'ninguém'}`,
+          duration: 6000,
+        })
+      }),
+
+    closeDay: async () => {
+      if (!day) return
+      const ok = await confirm({
+        title: 'Encerrar a pelada de hoje?',
+        description: 'A fila é fechada. As partidas continuam no histórico. Na próxima pelada a lista começa vazia.',
+        confirmLabel: 'Encerrar pelada',
+      })
+      if (ok) await run(() => rpc.closeDay(day.id), 'Pelada encerrada. Até a próxima!')
+    },
+  }
+}
+
+export function colorLabel(value: string) {
+  return teamColor(value).label
+}

@@ -141,7 +141,7 @@ create table public.match_players (
   id uuid primary key default gen_random_uuid(),
   match_id uuid not null references public.matches (id) on delete cascade,
   group_id uuid not null references public.groups (id) on delete cascade,
-  player_id uuid not null references public.players (id) on delete restrict,
+  player_id uuid not null references public.players (id),
   team text not null check (team in ('A', 'B')),
   status text not null default 'playing' check (status in ('playing', 'subbed_out', 'sent_off', 'removed')),
   joined_as_sub boolean not null default false,
@@ -159,9 +159,9 @@ create table public.match_events (
   type text not null check (type in ('goal', 'own_goal', 'yellow_card', 'red_card', 'substitution', 'removed')),
   -- Team of player_id. For an own goal the point goes to the other team.
   team text not null check (team in ('A', 'B')),
-  player_id uuid not null references public.players (id) on delete restrict,
-  assist_player_id uuid references public.players (id) on delete restrict,
-  in_player_id uuid references public.players (id) on delete restrict,
+  player_id uuid not null references public.players (id),
+  assist_player_id uuid references public.players (id),
+  in_player_id uuid references public.players (id),
   period smallint not null default 1,
   match_second integer not null default 0 check (match_second >= 0),
   -- clock_timestamp keeps "undo last" ordering right even inside one transaction.
@@ -714,22 +714,49 @@ $$;
 create function public.undo_last_event(p_match uuid)
 returns text language plpgsql set search_path = '' as $$
 declare
+  m public.matches;
   e public.match_events;
+  v_prev text;
+  v_out_pos int;
+  v_in_pos int;
 begin
-  if not exists (select 1 from public.matches where id = p_match and status in ('in_progress', 'paused')) then
+  select * into m from public.matches where id = p_match and status in ('in_progress', 'paused') for update;
+  if m.id is null then
     raise exception 'A partida não está em andamento';
   end if;
   select * into e from public.match_events where match_id = p_match order by created_at desc limit 1;
   if e.id is null then
     raise exception 'Nenhum lance para desfazer';
   end if;
-  if e.type = 'substitution' then
-    raise exception 'Substituições não podem ser desfeitas; faça uma nova substituição';
-  end if;
   delete from public.match_events where id = e.id;
+
   if e.type in ('red_card', 'removed') then
     update public.match_players set status = 'playing', left_at = null
       where match_id = p_match and player_id = e.player_id;
+  elsif e.type = 'substitution' then
+    -- The player who came in goes back to how they were before: out of the match
+    -- altogether, or subbed out / removed if they had played earlier in it.
+    select case when ev.type = 'removed' then 'removed' else 'subbed_out' end into v_prev
+      from public.match_events ev
+      where ev.match_id = p_match and ev.player_id = e.in_player_id and ev.type in ('substitution', 'removed')
+      order by ev.created_at desc limit 1;
+    if v_prev is null then
+      delete from public.match_players where match_id = p_match and player_id = e.in_player_id;
+    else
+      update public.match_players set status = v_prev, left_at = coalesce(left_at, now())
+        where match_id = p_match and player_id = e.in_player_id;
+    end if;
+    update public.match_players set status = 'playing', left_at = null
+      where match_id = p_match and player_id = e.player_id;
+    -- Swap the two back in the line.
+    if m.match_day_id is not null then
+      select position into v_out_pos from public.queue_entries where match_day_id = m.match_day_id and player_id = e.player_id;
+      select position into v_in_pos from public.queue_entries where match_day_id = m.match_day_id and player_id = e.in_player_id;
+      if v_out_pos is not null and v_in_pos is not null then
+        update public.queue_entries set position = v_in_pos where match_day_id = m.match_day_id and player_id = e.player_id;
+        update public.queue_entries set position = v_out_pos where match_day_id = m.match_day_id and player_id = e.in_player_id;
+      end if;
+    end if;
   end if;
   return e.type;
 end;
@@ -756,6 +783,9 @@ begin
   end if;
   if exists (select 1 from public.match_players where match_id = p_match and player_id = p_in and status = 'playing') then
     raise exception 'O jogador que entra já está em campo';
+  end if;
+  if exists (select 1 from public.match_players where match_id = p_match and player_id = p_in and status = 'sent_off') then
+    raise exception 'Jogador expulso não pode voltar nesta partida';
   end if;
 
   update public.match_players set status = 'subbed_out', left_at = now()

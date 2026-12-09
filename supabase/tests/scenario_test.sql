@@ -118,9 +118,41 @@ do $$ begin
   assert (select position from public.queue_entries where player_id = (select v from ctx where k = 'p5'))
        = (select max(position) from public.queue_entries), 'sent-off player goes to the end of the line';
 end $$;
+-- A sent-off player cannot come back as a substitute.
+do $$ begin
+  begin
+    perform public.substitute_player((select v from ctx where k = 'match'), (select v from ctx where k = 'p7'), (select v from ctx where k = 'p5'));
+    assert false, 'sent-off player re-entering should fail';
+  exception when raise_exception then null;
+  end;
+end $$;
 select public.undo_last_event((select v from ctx where k = 'match'));
 do $$ begin
   assert (select status from public.match_players where player_id = (select v from ctx where k = 'p5')) = 'playing', 'undo red card';
+end $$;
+
+-- Undoing a substitution: P8 replaces P4, then the undo puts P4 back, drops P8's
+-- lineup row and restores the line order.
+create temp table line_before as select player_id, position from public.queue_entries;
+select public.substitute_player((select v from ctx where k = 'match'), (select v from ctx where k = 'p4'), (select v from ctx where k = 'p8'));
+do $$ begin
+  assert (select status from public.match_players where player_id = (select v from ctx where k = 'p8')) = 'playing', 'P8 in';
+end $$;
+select public.undo_last_event((select v from ctx where k = 'match'));
+do $$ begin
+  assert (select status from public.match_players where player_id = (select v from ctx where k = 'p4')) = 'playing', 'P4 back';
+  assert not exists (select 1 from public.match_players where player_id = (select v from ctx where k = 'p8')), 'P8 lineup row removed';
+  assert not exists (
+    select 1 from public.queue_entries q join line_before b using (player_id) where q.position <> b.position
+  ), 'line order restored';
+end $$;
+-- Undoing the substitution of a player who had been subbed out earlier: P6 comes back
+-- for P7 and the undo leaves P6 subbed out again.
+select public.substitute_player((select v from ctx where k = 'match'), (select v from ctx where k = 'p7'), (select v from ctx where k = 'p6'));
+select public.undo_last_event((select v from ctx where k = 'match'));
+do $$ begin
+  assert (select status from public.match_players where player_id = (select v from ctx where k = 'p6')) = 'subbed_out', 'P6 subbed out again';
+  assert (select status from public.match_players where player_id = (select v from ctx where k = 'p7')) = 'playing', 'P7 back on';
 end $$;
 
 -- Clock: pause, resume, second period.
@@ -231,6 +263,17 @@ reset role;
 do $$ begin
   assert (select name from public.groups) = 'Pelada do Sábado', 'group untouched by outsider';
   assert (select count(*) from public.match_events) > 0, 'events untouched by outsider';
+end $$;
+
+-- The admin can delete the whole group: everything cascades, history included.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a1';
+delete from public.groups where id = (select v from ctx where k = 'group');
+reset role;
+do $$ begin
+  assert (select count(*) from public.groups) = 0, 'group deleted';
+  assert (select count(*) from public.players) = 0, 'players deleted with group';
+  assert (select count(*) from public.match_events) = 0, 'events deleted with group';
 end $$;
 
 \o
