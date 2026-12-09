@@ -852,6 +852,11 @@ $$;
 -- Grants
 -- ---------------------------------------------------------------------------
 
+-- Supabase grants anon (signed-out visitors) access to new tables and functions by
+-- default. Nothing in the app is public, so only signed-in users get access.
+revoke all on all tables in schema public from anon;
+revoke execute on all functions in schema public from public, anon;
+
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant select on public.player_match_stats to authenticated;

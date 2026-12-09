@@ -41,3 +41,9 @@ grant select, insert, update, delete on storage.objects to authenticated;
 grant execute on function storage.foldername(text) to authenticated;
 
 create publication supabase_realtime;
+
+-- Like Supabase: anon and authenticated get access to new public tables and functions
+-- by default; the migration must take it away from anon.
+grant usage on schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant execute on functions to anon, authenticated;

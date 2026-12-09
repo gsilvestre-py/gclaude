@@ -11,6 +11,22 @@ do $$ begin
   assert (select count(*) from public.profiles) = 2, 'profiles created by trigger';
 end $$;
 
+-- Signed-out visitors (anon) cannot read tables or call the app's functions.
+set role anon;
+do $$ begin
+  begin
+    perform 1 from public.groups;
+    assert false, 'anon should not read groups';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.get_or_open_match_day(gen_random_uuid(), current_date);
+    assert false, 'anon should not call RPCs';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
 -- Act as the admin user.
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a1';
