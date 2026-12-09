@@ -37,6 +37,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
 2. No painel, abra **SQL Editor**, cole o conteúdo de `supabase/migrations/20261209120000_initial_schema.sql` e execute.
    - Ou, com a [CLI do Supabase](https://supabase.com/docs/guides/cli): `supabase link --project-ref <ref>` e `supabase db push`.
+   - Para conferir se a instalação ficou completa, rode `supabase/verificar_instalacao.sql`: a resposta deve ser "OK: o banco está completo". Rode o script do banco uma vez só; uma segunda vez dá o erro `relation "profiles" already exists`.
 3. Em **Authentication → Providers → Email**, decida se quer exigir confirmação de e-mail. O app funciona dos dois jeitos.
 4. Em **Authentication → URL Configuration**, coloque o endereço onde o app vai rodar (ex.: `https://seu-app.vercel.app`).
 
