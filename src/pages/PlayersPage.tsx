@@ -81,7 +81,7 @@ export function PlayersPage() {
                 key={p.id}
                 onClick={() => setEditing(p)}
                 className={cn(
-                  'flex items-center gap-3 rounded-card border border-border bg-card p-3 text-left shadow-sm transition hover:border-primary/40',
+                  'flex items-center gap-3 rounded-card border-2 border-tinta bg-card p-3 text-left shadow-[2px_2px_0_var(--color-tinta)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-none',
                   !p.is_active && 'opacity-60',
                 )}
               >
@@ -215,7 +215,7 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
     >
       <fieldset disabled={readOnly || busy} className="flex flex-col gap-5">
         <div className="flex items-center gap-4">
-          <span className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-xl font-bold text-primary">
+          <span className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-tinta bg-primary-soft font-display text-2xl text-primary">
             {preview ? <img src={preview} alt="" className="size-full object-cover" /> : initials(name)}
           </span>
           {!readOnly && (
@@ -283,7 +283,7 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
           </Field>
         </div>
 
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+        <label className="flex items-center justify-between gap-3 rounded-lg border-2 border-tinta/20 p-3">
           <span>
             <span className="block text-sm font-semibold">Jogador ativo</span>
             <span className="text-xs text-muted-foreground">Inativos não aparecem na lista de chegada.</span>

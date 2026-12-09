@@ -55,21 +55,21 @@ export function GroupLayout() {
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors [&_svg]:size-5',
-      isActive ? 'bg-primary-soft text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+      'flex items-center gap-3 rounded-lg border-2 px-3 py-2 text-sm font-semibold transition-colors [&_svg]:size-5',
+      isActive ? 'border-tinta bg-canarinho text-tinta' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
     )
 
   return (
     <GroupContext.Provider value={group}>
       <div className="min-h-dvh lg:pl-64">
         {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-card lg:flex">
+        <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r-2 border-tinta bg-card lg:flex">
           <div className="px-5 py-5">
             <BrandName />
           </div>
-          <div className="mx-3 mb-3 rounded-xl bg-muted px-3 py-2">
-            <p className="text-xs font-semibold text-muted-foreground">Grupo</p>
-            <p className="truncate font-bold">{group.name}</p>
+          <div className="mx-3 mb-3 rounded-lg border-2 border-dashed border-tinta/30 px-3 py-2">
+            <p className="font-type text-[11px] uppercase tracking-wide text-muted-foreground">Grupo</p>
+            <p className="truncate font-display text-lg uppercase leading-tight tracking-wide">{group.name}</p>
           </div>
           <nav className="flex flex-1 flex-col gap-1 px-3">
             {NAV.map((item) => (
@@ -78,7 +78,7 @@ export function GroupLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="flex flex-col gap-1 border-t border-border p-3">
+          <div className="flex flex-col gap-1 border-t-2 border-tinta/15 p-3">
             <button onClick={() => navigate('/grupos')} className={linkClass({ isActive: false })}>
               <Repeat /> Trocar grupo
             </button>
@@ -89,9 +89,9 @@ export function GroupLayout() {
         </aside>
 
         {/* Mobile header */}
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b-2 border-tinta bg-card/95 px-4 py-2.5 backdrop-blur lg:hidden">
           <BrandMark className="size-8" />
-          <span className="truncate font-extrabold">{group.name}</span>
+          <span className="truncate pt-0.5 font-display text-xl uppercase leading-none tracking-wide">{group.name}</span>
         </header>
 
         <main className="mx-auto max-w-5xl px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-8">
@@ -101,26 +101,31 @@ export function GroupLayout() {
         </main>
 
         {/* Mobile bottom navigation */}
-        <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card lg:hidden">
+        <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t-2 border-tinta bg-card lg:hidden">
           {NAV.filter((n) => MOBILE_MAIN.includes(n.to)).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold', isActive ? 'text-primary' : 'text-muted-foreground')
+                cn('group flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold', isActive ? 'text-tinta' : 'text-muted-foreground')
               }
             >
-              <item.icon className="size-5" />
+              {/* The current tab gets a small yellow pill behind its icon. */}
+              <span className="flex h-7 w-12 items-center justify-center rounded-full border-2 border-transparent group-aria-[current=page]:border-tinta group-aria-[current=page]:bg-canarinho">
+                <item.icon className="size-5" />
+              </span>
               {item.label}
             </NavLink>
           ))}
           <DM.Root>
-            <DM.Trigger className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted-foreground outline-none">
-              <MoreHorizontal className="size-5" />
+            <DM.Trigger className="flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold text-muted-foreground outline-none">
+              <span className="flex h-7 w-12 items-center justify-center">
+                <MoreHorizontal className="size-5" />
+              </span>
               Mais
             </DM.Trigger>
             <DM.Portal>
-              <DM.Content align="end" sideOffset={8} className="z-50 min-w-48 rounded-xl border border-border bg-card p-1 shadow-xl">
+              <DM.Content align="end" sideOffset={8} className="z-50 min-w-48 rounded-xl border-2 border-tinta bg-card p-1 shadow-[3px_3px_0_var(--color-tinta)]">
                 {[
                   { label: 'Estatísticas', icon: BarChart3, action: () => navigate('estatisticas') },
                   { label: 'Configurações', icon: Settings, action: () => navigate('configuracoes') },

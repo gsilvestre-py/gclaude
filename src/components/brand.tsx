@@ -1,5 +1,4 @@
 // "Dois ou Oito" brand: name, tagline and the small "2 ou 8" mark (same art as the app icon).
-import '@fontsource/anton/latin-400.css'
 import { cn } from '@/lib/utils'
 
 export const APP_NAME = 'Dois ou Oito'

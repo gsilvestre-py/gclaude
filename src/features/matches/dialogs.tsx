@@ -65,7 +65,7 @@ export function PickPlayerDialog({
               <button
                 disabled={busy}
                 onClick={() => onPick(player)}
-                className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-muted disabled:opacity-50"
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-muted disabled:opacity-50"
               >
                 <Avatar name={player.name} path={player.photo_path} />
                 <span className="min-w-0 flex-1">
@@ -102,7 +102,7 @@ export function DrawModeDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Sortear times" description="Quantos jogam em cada time e como montar os times">
       <div className="flex flex-col gap-2">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-dashed border-tinta/20 p-3">
           <div>
             <p className="flex items-center gap-1.5 font-bold">
               <Users className="size-4 text-primary" /> Jogadores por time
@@ -128,13 +128,13 @@ export function DrawModeDialog({
             key={mode.value}
             onClick={() => onPick(mode.value)}
             disabled={!enough}
-            className="flex gap-3 rounded-xl border border-border p-3 text-left transition hover:border-primary hover:bg-primary-soft/50 disabled:pointer-events-none disabled:opacity-50"
+            className="flex gap-3 rounded-lg border-2 border-tinta p-3 text-left transition hover:bg-primary-soft/50 active:translate-x-0.5 active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-50"
           >
-            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+            <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border-2 border-tinta bg-primary-soft text-primary">
               {mode.value === 'arrival' ? <Users className="size-5" /> : <Shuffle className="size-5" />}
             </span>
             <span>
-              <span className="block font-bold">{mode.title}</span>
+              <span className="block font-display text-lg uppercase leading-tight tracking-wide">{mode.title}</span>
               <span className="text-sm text-muted-foreground">{mode.description}</span>
             </span>
           </button>
@@ -174,7 +174,7 @@ export function PlayerActionDialog({
             disabled={busy}
             onClick={() => onAction(a.action)}
             className={cn(
-              'flex h-12 items-center justify-center gap-2 rounded-xl border border-border bg-card font-semibold transition hover:bg-muted disabled:opacity-50 [&_svg]:size-5',
+              'flex h-12 items-center justify-center gap-2 rounded-lg border-2 border-tinta bg-card font-semibold transition hover:bg-muted active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 [&_svg]:size-5',
               a.className,
             )}
           >
@@ -218,7 +218,7 @@ export function LeavingDialog({
       className="justify-between"
     >
       <span className="flex items-center gap-2">{label}</span>
-      {suggestion === value && <Badge className="bg-white/20 text-current">Sugerido</Badge>}
+      {suggestion === value && <Badge className="bg-canarinho font-sans text-tinta normal-case tracking-normal">Sugerido</Badge>}
     </Button>
   )
   return (

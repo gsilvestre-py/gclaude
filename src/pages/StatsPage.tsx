@@ -59,7 +59,7 @@ export function StatsPage() {
             <CardContent className="overflow-x-auto px-0 sm:px-0">
               <table className="w-full min-w-[720px] text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+                  <tr className="border-b-2 border-tinta text-left font-type text-xs uppercase text-muted-foreground">
                     <th className="px-4 py-2">Jogador</th>
                     {['J', 'V', 'E', 'D', 'Gols', 'Assist.', ...(group.count_own_goals ? ['GC'] : []), 'CA', 'CV', 'G/J', 'A/J'].map((h) => (
                       <th key={h} className="px-2 py-2 text-center">
@@ -72,7 +72,7 @@ export function StatsPage() {
                   {[...totals].sort(sortMostMatches).map((t) => {
                     const p = map.get(t.playerId)
                     return (
-                      <tr key={t.playerId} className="border-b border-border last:border-0">
+                      <tr key={t.playerId} className="border-b border-tinta/15 last:border-0">
                         <td className="px-4 py-2">
                           <span className="flex items-center gap-2 font-semibold">
                             <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7 text-xs" />
@@ -134,7 +134,7 @@ function TopList({
               const p = players.get(t.playerId)
               return (
                 <li key={t.playerId} className="flex items-center gap-3">
-                  <span className="w-5 text-center text-sm font-extrabold text-muted-foreground">{i + 1}</span>
+                  <span className="w-5 text-center font-display text-lg text-muted-foreground">{i + 1}</span>
                   <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-9" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{p?.name ?? 'Jogador removido'}</span>
@@ -142,7 +142,7 @@ function TopList({
                       {t.matches} {t.matches === 1 ? 'partida' : 'partidas'} · {one(perMatch(t))} por jogo
                     </span>
                   </span>
-                  <span className="text-2xl font-black text-primary tabular">{value(t)}</span>
+                  <span className="font-display text-3xl text-primary tabular">{value(t)}</span>
                 </li>
               )
             })}

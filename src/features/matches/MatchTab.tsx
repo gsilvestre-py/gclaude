@@ -68,7 +68,7 @@ export function MatchTab({
             <CardContent className="flex flex-wrap items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-lg font-bold">
                 <TeamName color={lastFinished.team_a_color} />
-                <span className="tabular">
+                <span className="whitespace-nowrap font-display text-2xl font-normal tabular">
                   {lastFinished.team_a_score} x {lastFinished.team_b_score}
                 </span>
                 <TeamName color={lastFinished.team_b_color} />
@@ -120,7 +120,7 @@ function ColorPicker({ match, actions, disabled }: { match: Match; actions: Acti
           </option>
         ))}
       </Select>
-      <span className="font-black text-muted-foreground">VS</span>
+      <span className="font-display text-xl text-muted-foreground">VS</span>
       <Select aria-label="Cor do segundo time" value={match.team_b_color} disabled={disabled} onChange={(e) => actions.setColors(match.team_a_color, e.target.value)}>
         {TEAM_COLORS.map((c) => (
           <option key={c.value} value={c.value} disabled={c.value === match.team_a_color}>
@@ -154,7 +154,7 @@ function MinutesStepper({ value, onChange, disabled }: { value: string; onChange
           disabled={disabled}
           onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 2))}
           onFocus={(e) => e.target.select()}
-          className="h-11 w-16 text-center text-xl font-bold tabular"
+          className="h-11 w-16 text-center font-display text-2xl tabular"
         />
         <span className="text-sm font-semibold text-muted-foreground">min</span>
       </label>
@@ -183,7 +183,7 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4 sm:pt-5">
           <div>
-            <p className="font-bold">Times montados</p>
+            <p className="font-display text-xl uppercase tracking-wide">Times montados</p>
             <p className="text-sm text-muted-foreground">Confira, ajuste se precisar e comece o jogo.</p>
           </div>
           <ColorPicker match={match} actions={actions} disabled={!isAdmin || actions.busy} />
@@ -197,10 +197,10 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
 
       {isAdmin && (
         <Card>
-          <CardContent className="flex flex-col divide-y divide-border pt-1 sm:pt-2">
+          <CardContent className="flex flex-col divide-y-2 divide-dashed divide-tinta/15 pt-1 sm:pt-2">
             <div className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
-                <p className="flex items-center gap-1.5 font-bold">
+                <p className="flex items-center gap-1.5 font-display text-lg uppercase tracking-wide">
                   <Users className="size-4 text-primary" />
                   Jogadores por time
                 </p>
@@ -223,7 +223,7 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
-                <p className="flex items-center gap-1.5 font-bold">
+                <p className="flex items-center gap-1.5 font-display text-lg uppercase tracking-wide">
                   <Timer className="size-4 text-primary" />
                   {periods > 1 ? 'Duração de cada tempo' : 'Duração da partida'}
                 </p>
@@ -370,24 +370,24 @@ function LiveView({
   return (
     <div className="flex flex-col gap-4">
       {/* Scoreboard */}
-      <div className="overflow-hidden rounded-card bg-secondary text-secondary-foreground shadow-lg">
+      <div className="overflow-hidden rounded-card border-2 border-tinta bg-tinta text-secondary-foreground shadow-[3px_3px_0_var(--color-gramado)]">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-5">
           <div className="flex flex-col items-center gap-1">
             <span className="size-5 rounded-full border-2" style={{ background: ca.bg, borderColor: ca.border }} />
-            <span className="text-sm font-semibold opacity-90">{ca.label}</span>
-            <span className="text-5xl font-black tabular">{match.team_a_score}</span>
+            <span className="font-display text-base uppercase tracking-wide opacity-90">{ca.label}</span>
+            <span className="font-display text-6xl leading-none text-canarinho tabular">{match.team_a_score}</span>
           </div>
           <div className="flex flex-col items-center gap-1">
             {match.number_of_periods > 1 && <span className="text-xs font-semibold uppercase opacity-75">{match.current_period}º tempo</span>}
-            <span className={cn('rounded-xl px-3 py-1 font-mono text-3xl font-bold tabular', timeUp ? 'bg-destructive text-white' : 'bg-white/10')}>
+            <span className={cn('rounded-lg px-3 py-1 font-type text-3xl tabular', timeUp ? 'bg-destructive text-white' : 'bg-white/10')}>
               {formatClock(remaining)}
             </span>
             <span className="text-xs font-semibold opacity-75">{running ? (timeUp ? 'Tempo esgotado' : 'Bola rolando') : 'Pausado'}</span>
           </div>
           <div className="flex flex-col items-center gap-1">
             <span className="size-5 rounded-full border-2" style={{ background: cb.bg, borderColor: cb.border }} />
-            <span className="text-sm font-semibold opacity-90">{cb.label}</span>
-            <span className="text-5xl font-black tabular">{match.team_b_score}</span>
+            <span className="font-display text-base uppercase tracking-wide opacity-90">{cb.label}</span>
+            <span className="font-display text-6xl leading-none text-canarinho tabular">{match.team_b_score}</span>
           </div>
         </div>
         {match.goal_limit && (
@@ -423,7 +423,7 @@ function LiveView({
       </div>
 
       {timeUp && isAdmin && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-destructive/30 bg-destructive-soft p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border-2 border-destructive bg-destructive-soft p-4">
           <span className="font-semibold text-destructive">
             {lastPeriod ? 'Tempo esgotado! Encerre a partida.' : `Fim do ${match.current_period}º tempo!`}
           </span>

@@ -114,7 +114,7 @@ export function SettingsPage() {
           </Card>
 
           <Card>
-            <CardContent className="flex flex-col divide-y divide-border pt-2 sm:pt-2">
+            <CardContent className="flex flex-col divide-y divide-tinta/10 pt-2 sm:pt-2">
               <label className="flex items-center justify-between gap-4 py-3">
                 <span>
                   <span className="block font-semibold">Contar gols contra nas estatísticas</span>
@@ -141,7 +141,7 @@ export function SettingsPage() {
       </form>
 
       {isAdmin && (
-        <Card className="mt-8 border-destructive/30">
+        <Card className="mt-8 border-destructive shadow-[3px_3px_0_var(--color-destructive)]">
           <CardHeader>
             <CardTitle className="text-destructive [&_svg]:text-destructive">
               <Trash2 /> Zona de perigo

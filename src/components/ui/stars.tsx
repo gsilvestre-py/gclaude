@@ -4,11 +4,12 @@ import { cn } from '@/lib/utils'
 
 /** One star drawn full, half or empty. */
 function StarIcon({ fill, className }: { fill: 0 | 0.5 | 1; className?: string }) {
-  if (fill === 1) return <Star className={cn('fill-accent text-accent', className)} aria-hidden />
+  // Yellow fill with an ink outline, like the stars drawn on the poster.
+  if (fill === 1) return <Star className={cn('fill-accent text-tinta', className)} strokeWidth={1.6} aria-hidden />
   return (
     <span className={cn('relative inline-block', className)} aria-hidden>
-      <Star className="absolute inset-0 size-full text-border" />
-      {fill === 0.5 && <StarHalf className="absolute inset-0 size-full fill-accent text-accent" />}
+      <Star className="absolute inset-0 size-full text-tinta/25" strokeWidth={1.6} />
+      {fill === 0.5 && <StarHalf className="absolute inset-0 size-full fill-accent text-tinta" strokeWidth={1.6} />}
     </span>
   )
 }
@@ -33,7 +34,7 @@ export function StarRating({ value, className }: { value: number; className?: st
 export function StarValue({ value, className }: { value: number; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-0.5 tabular', className)} aria-label={starsLabel(value)}>
-      <Star className="size-3 fill-accent text-accent" aria-hidden />
+      <Star className="size-3 fill-accent text-tinta" strokeWidth={1.8} aria-hidden />
       {formatStars(value)}
     </span>
   )
@@ -52,7 +53,7 @@ export function StarPicker({ value, onChange, disabled }: { value: number; onCha
         aria-label="Menos meia estrela"
         disabled={disabled || value <= 0}
         onClick={() => set(value - STAR_STEP)}
-        className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:bg-muted disabled:opacity-40"
+        className="flex size-9 items-center justify-center rounded-full border-2 border-tinta bg-card text-tinta transition hover:bg-muted disabled:opacity-35"
       >
         <Minus className="size-4" />
       </button>
@@ -80,7 +81,7 @@ export function StarPicker({ value, onChange, disabled }: { value: number; onCha
         aria-label="Mais meia estrela"
         disabled={disabled || value >= MAX_STARS}
         onClick={() => set(value + STAR_STEP)}
-        className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:bg-muted disabled:opacity-40"
+        className="flex size-9 items-center justify-center rounded-full border-2 border-tinta bg-card text-tinta transition hover:bg-muted disabled:opacity-35"
       >
         <Plus className="size-4" />
       </button>

@@ -58,7 +58,7 @@ export function RankingPage() {
             <CardContent className="overflow-x-auto px-0 sm:px-0">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
+                  <tr className="border-b-2 border-tinta text-left font-type text-xs uppercase text-muted-foreground">
                     <th className="px-4 py-2">#</th>
                     <th className="px-2 py-2">Jogador</th>
                     {['Pts', 'J', 'V', 'E', 'D', 'Gols', 'Assist.'].map((x) => (
@@ -72,15 +72,15 @@ export function RankingPage() {
                   {ranking.map((t, i) => {
                     const p = map.get(t.playerId)
                     return (
-                      <tr key={t.playerId} className={cn('border-b border-border last:border-0', i < 3 && 'bg-primary-soft/40')}>
-                        <td className="px-4 py-2 font-extrabold tabular">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td>
+                      <tr key={t.playerId} className={cn('border-b border-tinta/15 last:border-0', i === 0 && 'bg-accent-soft/70', (i === 1 || i === 2) && 'bg-primary-soft/40')}>
+                        <td className="px-4 py-2 font-display text-lg tabular">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td>
                         <td className="px-2 py-2">
                           <span className="flex items-center gap-2 font-semibold">
                             <Avatar name={p?.name ?? '?'} path={p?.photo_path} className="size-7 text-xs" />
                             {p?.name ?? 'Jogador removido'}
                           </span>
                         </td>
-                        <td className="px-2 py-2 text-center font-extrabold text-primary tabular">{one(t.points)}</td>
+                        <td className="px-2 py-2 text-center font-display text-lg text-primary tabular">{one(t.points)}</td>
                         {[t.matches, t.wins, t.draws, t.losses, t.goals, t.assists].map((v, k) => (
                           <td key={k} className="px-2 py-2 text-center tabular">
                             {v}
@@ -130,7 +130,7 @@ function Highlight({
               <p className="truncate font-bold">{p?.name ?? 'Jogador removido'}</p>
               <p className="text-xs text-muted-foreground">{detail}</p>
             </div>
-            <p className="text-right text-lg font-black text-primary">{value}</p>
+            <p className="whitespace-nowrap text-right font-display text-2xl text-primary">{value}</p>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{detail ?? 'Ninguém ainda'}</p>

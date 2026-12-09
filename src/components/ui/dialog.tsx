@@ -26,14 +26,14 @@ export function Dialog({
         <RD.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px]" />
         <RD.Content
           className={cn(
-            'fixed z-50 flex max-h-[92dvh] w-full flex-col bg-card shadow-xl outline-none',
+            'fixed z-50 flex max-h-[92dvh] w-full flex-col border-2 border-b-0 border-tinta bg-card shadow-xl outline-none sm:border-b-2 sm:shadow-[5px_5px_0_var(--color-tinta)]',
             'inset-x-0 bottom-0 rounded-t-2xl pb-safe sm:inset-auto sm:left-1/2 sm:top-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:pb-0',
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+          <div className="flex items-start justify-between gap-3 border-b-2 border-tinta/15 px-5 py-4">
             <div>
-              <RD.Title className="text-lg font-bold">{title}</RD.Title>
+              <RD.Title className="font-display text-xl uppercase leading-tight tracking-wide">{title}</RD.Title>
               {description ? (
                 <RD.Description className="mt-0.5 text-sm text-muted-foreground">{description}</RD.Description>
               ) : (
@@ -45,7 +45,7 @@ export function Dialog({
             </RD.Close>
           </div>
           {children && <div className="overflow-y-auto px-5 py-4">{children}</div>}
-          {footer && <div className="flex flex-col-reverse gap-2 border-t border-border px-5 py-3 sm:flex-row sm:justify-end">{footer}</div>}
+          {footer && <div className="flex flex-col-reverse gap-2 border-t-2 border-tinta/15 px-5 py-3 sm:flex-row sm:justify-end">{footer}</div>}
         </RD.Content>
       </RD.Portal>
     </RD.Root>

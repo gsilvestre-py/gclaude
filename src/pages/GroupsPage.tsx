@@ -59,7 +59,7 @@ export function GroupsPage() {
       <div className="mb-6 flex items-start justify-between gap-3">
         <div>
           <BrandName className="mb-4" />
-          <h1 className="text-3xl font-extrabold tracking-tight">Meus Grupos</h1>
+          <h1 className="font-display text-4xl uppercase leading-tight tracking-wide">Meus Grupos</h1>
           <p className="text-sm text-muted-foreground">Escolha um grupo ou crie um novo</p>
         </div>
         <Button variant="outline" onClick={signOut}>
@@ -75,9 +75,9 @@ export function GroupsPage() {
             <button
               key={g.id}
               onClick={() => openGroup(g.id)}
-              className="group flex items-center gap-3 rounded-card border border-border bg-card p-4 text-left shadow-sm transition hover:border-primary/40 hover:shadow-md"
+              className="group flex items-center gap-3 rounded-card border-2 border-tinta bg-card p-4 text-left shadow-[2px_2px_0_var(--color-tinta)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
             >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border-2 border-tinta bg-primary-soft text-primary">
                 <Users className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
@@ -96,7 +96,7 @@ export function GroupsPage() {
           ))}
           <button
             onClick={() => setOpen(true)}
-            className="flex min-h-20 items-center justify-center gap-2 rounded-card border-2 border-dashed border-border p-4 font-semibold text-muted-foreground transition hover:border-primary hover:text-primary"
+            className="flex min-h-20 items-center justify-center gap-2 rounded-card border-2 border-dashed border-tinta/35 p-4 font-display text-lg uppercase tracking-wide text-muted-foreground transition hover:border-tinta hover:text-primary"
           >
             <Plus className="size-5" /> Criar novo grupo
           </button>

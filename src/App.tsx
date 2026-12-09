@@ -63,7 +63,12 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </BrowserRouter>
-          <Toaster position="top-center" richColors closeButton />
+          <Toaster
+            position="top-center"
+            richColors
+            closeButton
+            toastOptions={{ classNames: { toast: '!rounded-xl !border-2 !border-tinta' } }}
+          />
         </ConfirmProvider>
       </AuthProvider>
     </QueryClientProvider>

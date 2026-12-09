@@ -4,7 +4,7 @@ import { APP_NAME, BrandMark } from '@/components/brand'
 export function NotFoundPage() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
-      <p className="text-6xl font-extrabold text-primary">404</p>
+      <p className="font-display text-7xl text-primary">404</p>
       <p className="text-muted-foreground">Página não encontrada.</p>
       <Link to="/" className="font-semibold text-primary underline">
         Voltar ao início
@@ -15,9 +15,9 @@ export function NotFoundPage() {
 
 export function SetupRequiredPage() {
   return (
-    <div className="bg-hero flex min-h-dvh items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl">
-        <div className="mb-3 flex items-center gap-2 text-lg font-bold">
+    <div className="flex min-h-dvh items-center justify-center bg-canarinho p-4">
+      <div className="w-full max-w-md rounded-2xl border-2 border-tinta bg-card p-6 shadow-[5px_5px_0_var(--color-tinta)]">
+        <div className="mb-3 flex items-center gap-2 font-display text-xl uppercase tracking-wide">
           <BrandMark className="size-8" /> {APP_NAME}: configuração pendente
         </div>
         <p className="text-sm text-muted-foreground">

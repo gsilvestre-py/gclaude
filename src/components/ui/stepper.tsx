@@ -8,7 +8,7 @@ export function StepButton({ direction, label, disabled, onClick }: { direction:
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:bg-muted disabled:opacity-40"
+      className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-tinta bg-card text-tinta transition hover:bg-muted disabled:opacity-35"
     >
       {direction < 0 ? <Minus className="size-5" /> : <Plus className="size-5" />}
     </button>
@@ -39,7 +39,7 @@ export function CountStepper({
   return (
     <div className="flex items-center gap-2">
       <StepButton direction={-1} label={decreaseLabel} disabled={disabled || value <= min} onClick={() => onChange(value - 1)} />
-      <output aria-label={label} className="flex h-11 w-16 items-center justify-center rounded-xl border border-border bg-card text-xl font-bold tabular">
+      <output aria-label={label} className="flex h-11 w-16 items-center justify-center rounded-lg border-2 border-tinta bg-white font-display text-2xl tabular">
         {value}
       </output>
       <StepButton direction={1} label={increaseLabel} disabled={disabled || value >= max} onClick={() => onChange(value + 1)} />

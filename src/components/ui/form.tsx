@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const field =
-  'w-full rounded-xl border border-border bg-card px-3 text-base sm:text-sm placeholder:text-muted-foreground/70 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50'
+  'w-full rounded-lg border-2 border-tinta bg-white px-3 text-base sm:text-sm placeholder:text-muted-foreground/70 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-50'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
   <input ref={ref} className={cn(field, 'h-11', className)} {...props} />
@@ -26,7 +26,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 Select.displayName = 'Select'
 
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn('text-sm font-semibold', className)} {...props} />
+  return <label className={cn('font-type text-[13px] uppercase tracking-wide', className)} {...props} />
 }
 
 export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor?: string; hint?: string; children: React.ReactNode }) {
@@ -49,11 +49,11 @@ export function Switch({ checked, onCheckedChange, id, disabled }: { checked: bo
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
-        checked ? 'bg-primary' : 'bg-border',
+        'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-tinta transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
+        checked ? 'bg-primary' : 'bg-muted',
       )}
     >
-      <span className={cn('inline-block size-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-6' : 'translate-x-1')} />
+      <span className={cn('inline-block size-4.5 rounded-full border-2 border-tinta bg-white transition-transform', checked ? 'translate-x-5.5' : 'translate-x-0.5')} />
     </button>
   )
 }

@@ -106,26 +106,26 @@ function MatchRow({ match, onOpen }: { match: Match; onOpen: () => void }) {
   const aWon = match.team_a_score > match.team_b_score
   const bWon = match.team_b_score > match.team_a_score
   return (
-    <button onClick={onOpen} className="flex items-center gap-3 rounded-card border border-border bg-card p-3 text-left shadow-sm transition hover:border-primary/40 sm:p-4">
-      <div className="w-14 shrink-0 text-center">
+    <button onClick={onOpen} className="flex items-center gap-3 rounded-card border-2 border-tinta bg-card p-3 text-left shadow-[2px_2px_0_var(--color-tinta)] transition active:translate-x-0.5 active:translate-y-0.5 active:shadow-none sm:p-4">
+      <div className="w-12 shrink-0 text-center sm:w-14">
         <p className="text-xs font-semibold uppercase text-muted-foreground">{format(new Date(match.finished_at!), 'dd MMM', { locale: ptBR })}</p>
-        <p className="text-sm font-bold tabular">{format(new Date(match.finished_at!), 'HH:mm')}</p>
+        <p className="font-type text-sm tabular">{format(new Date(match.finished_at!), 'HH:mm')}</p>
       </div>
-      <div className="flex flex-1 items-center justify-center gap-2 sm:gap-4">
-        <span className="flex flex-1 items-center justify-end gap-2 font-semibold">
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 sm:gap-4">
+        <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-sm font-semibold sm:gap-2 sm:text-base">
           {aWon && <Badge variant="win">V</Badge>}
           <TeamName color={match.team_a_color} />
         </span>
-        <span className="rounded-lg bg-muted px-3 py-1 text-xl font-black tabular">
+        <span className="shrink-0 whitespace-nowrap rounded-lg bg-tinta px-2 py-0.5 font-display text-xl text-canarinho tabular sm:px-3 sm:text-2xl">
           {match.team_a_score} x {match.team_b_score}
         </span>
-        <span className="flex flex-1 items-center gap-2 font-semibold">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold sm:gap-2 sm:text-base">
           <TeamName color={match.team_b_color} />
           {bWon && <Badge variant="win">V</Badge>}
         </span>
       </div>
       {!aWon && !bWon && <Badge variant="draw" className="hidden sm:inline-flex">Empate</Badge>}
-      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+      <ChevronRight className="hidden size-5 shrink-0 text-muted-foreground sm:block" />
     </button>
   )
 }
@@ -199,9 +199,9 @@ function MatchDetailDialog({ matchId, onClose }: { matchId: string; onClose: () 
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="flex items-center justify-center gap-4 rounded-xl bg-secondary py-4 text-secondary-foreground">
+          <div className="flex items-center justify-center gap-4 rounded-lg border-2 border-tinta bg-tinta py-4 text-secondary-foreground">
             <TeamName color={data.match.team_a_color} className="font-semibold" />
-            <span className="text-3xl font-black tabular">
+            <span className="whitespace-nowrap font-display text-4xl text-canarinho tabular">
               {data.match.team_a_score} x {data.match.team_b_score}
             </span>
             <TeamName color={data.match.team_b_color} className="font-semibold" />
@@ -215,7 +215,7 @@ function MatchDetailDialog({ matchId, onClose }: { matchId: string; onClose: () 
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-bold">Lances</h3>
+              <h3 className="font-display text-lg uppercase tracking-wide">Lances</h3>
               {isAdmin && (
                 <Button size="sm" variant={editing ? 'primary' : 'outline'} onClick={() => setEditing(!editing)}>
                   <Pencil /> {editing ? 'Concluir edição' : 'Editar'}
@@ -225,7 +225,7 @@ function MatchDetailDialog({ matchId, onClose }: { matchId: string; onClose: () 
             {data.events.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nenhum lance registrado.</p>
             ) : (
-              <ol className="divide-y divide-border rounded-xl border border-border">
+              <ol className="divide-y divide-tinta/10 rounded-lg border-2 border-tinta">
                 {data.events.map((e) => (
                   <li key={e.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                     <Badge variant="outline" className="w-16 justify-center">

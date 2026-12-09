@@ -28,16 +28,16 @@ export function UpcomingTab({ state, actions, isAdmin }: { state: MatchState; ac
       {blocks.map((block, index) => {
         const incomplete = block.length < n
         return (
-          <div key={index} className="rounded-card border border-border bg-card p-4 shadow-sm">
+          <div key={index} className="rounded-card border-2 border-tinta bg-card p-4 shadow-[3px_3px_0_var(--color-tinta)]">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="font-bold">
+              <h3 className="font-display text-lg uppercase tracking-wide">
                 {teamLabel(index)}
                 {incomplete && <span className="text-muted-foreground"> (incompleto)</span>}
               </h3>
               <Badge variant="primary">Média <StarValue value={averageRating(block)} /></Badge>
             </div>
             {incomplete && index === 0 && (
-              <p className="mb-3 flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
+              <p className="mb-3 flex items-start gap-2 rounded-lg border border-[#c9a400] bg-accent-soft p-2 text-xs text-[#5c4700]">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                 {missingText(n - block.length)}. O time será completado com quem sair da partida e tiver jogado menos hoje.
               </p>
@@ -48,9 +48,9 @@ export function UpcomingTab({ state, actions, isAdmin }: { state: MatchState; ac
                   key={p.id}
                   disabled={!isAdmin}
                   onClick={() => setMoving(p)}
-                  className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-3 text-sm font-semibold transition enabled:hover:border-primary"
+                  className="flex items-center gap-2 rounded-full border-2 border-tinta/25 bg-background py-1 pl-1 pr-3 text-sm font-semibold transition enabled:hover:border-tinta"
                 >
-                  <span className="flex size-6 items-center justify-center rounded-full bg-secondary text-[11px] text-white tabular">{p.place}</span>
+                  <span className="flex size-6 items-center justify-center rounded-full bg-tinta text-[11px] text-canarinho tabular">{p.place}</span>
                   {p.name}
                   <StarValue value={p.stars} className="text-xs font-normal text-muted-foreground" />
                 </button>

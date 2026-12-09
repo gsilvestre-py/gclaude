@@ -19,10 +19,10 @@ const badgeVariants = {
   default: 'bg-muted text-foreground',
   primary: 'bg-primary-soft text-primary',
   win: 'bg-primary-soft text-primary',
-  draw: 'bg-amber-100 text-amber-800',
+  draw: 'bg-accent-soft text-[#6b5300]',
   loss: 'bg-destructive-soft text-destructive',
-  outline: 'border border-border text-muted-foreground',
-  dark: 'bg-secondary text-secondary-foreground',
+  outline: 'border border-tinta/40 text-muted-foreground',
+  dark: 'bg-tinta text-canarinho',
 } as const
 
 export function Badge({ className, variant = 'default', ...props }: HTMLAttributes<HTMLSpanElement> & { variant?: keyof typeof badgeVariants }) {
@@ -40,9 +40,9 @@ export function Avatar({ name, path, className }: { name: string; path?: string 
 
 export function EmptyState({ icon, title, description, action }: { icon: ReactNode; title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-border bg-card px-6 py-10 text-center">
-      <div className="mb-1 text-muted-foreground [&_svg]:size-10">{icon}</div>
-      <p className="font-semibold">{title}</p>
+    <div className="flex flex-col items-center gap-2 rounded-card border-2 border-dashed border-tinta/35 bg-card/70 px-6 py-10 text-center">
+      <div className="mb-1 text-tinta/70 [&_svg]:size-10">{icon}</div>
+      <p className="font-display text-xl uppercase tracking-wide">{title}</p>
       {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
@@ -53,7 +53,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+        <h1 className="font-display text-[2rem] uppercase leading-tight tracking-wide">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -63,12 +63,12 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function StatTile({ label, value, icon }: { label: string; value: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="rounded-card border border-border bg-card p-3 sm:p-4">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground [&_svg]:size-4">
+    <div className="rounded-card border-2 border-tinta bg-card p-3 shadow-[3px_3px_0_var(--color-tinta)] sm:p-4">
+      <div className="flex items-center gap-1.5 font-type text-xs uppercase tracking-wide text-muted-foreground [&_svg]:size-4 [&_svg]:text-primary">
         {icon}
         {label}
       </div>
-      <div className="mt-1 text-2xl font-extrabold tabular">{value}</div>
+      <div className="mt-1 font-display text-3xl tabular">{value}</div>
     </div>
   )
 }

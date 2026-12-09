@@ -1,7 +1,5 @@
 // Entrance cover of "Dois ou Oito": poster-style identity around the login card.
-import '@fontsource/anton/latin-400.css'
 import '@fontsource/caveat/latin-700.css'
-import '@fontsource/special-elite/latin-400.css'
 import type { ReactNode } from 'react'
 import { APP_NAME, APP_TAGLINE } from '@/components/brand'
 import { cn } from '@/lib/utils'

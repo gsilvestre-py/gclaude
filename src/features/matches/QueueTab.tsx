@@ -104,7 +104,7 @@ export function QueueTab({
 
       {onPitch.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-bold text-muted-foreground">{match?.status === 'draft' ? 'Escalados' : 'Em campo'}</h3>
+          <h3 className="mb-2 font-type text-xs uppercase tracking-wide text-muted-foreground">{match?.status === 'draft' ? 'Escalados' : 'Em campo'}</h3>
           <div className="flex flex-wrap gap-1.5">
             {onPitch.map((p) => (
               <Badge key={p.id} variant="dark" className="py-1">
@@ -116,18 +116,18 @@ export function QueueTab({
       )}
 
       <div>
-        <h3 className="mb-2 text-sm font-bold text-muted-foreground">Fila de espera</h3>
+        <h3 className="mb-2 font-type text-xs uppercase tracking-wide text-muted-foreground">Fila de espera</h3>
         {line.length === 0 ? (
-          <p className="rounded-card border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-card border-2 border-dashed border-tinta/35 bg-card/70 p-6 text-center text-sm text-muted-foreground">
             Ninguém esperando.
           </p>
         ) : (
-          <ol className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
+          <ol className="divide-y divide-tinta/10 overflow-hidden rounded-card border-2 border-tinta bg-card shadow-[3px_3px_0_var(--color-tinta)]">
             {line.map((p, index) => {
               const games = gamesToday.get(p.id) ?? 0
               return (
                 <li key={p.id} className="flex items-center gap-3 px-3 py-2">
-                  <span className="w-6 text-center text-sm font-extrabold text-muted-foreground tabular">{p.place}</span>
+                  <span className="w-6 text-center font-display text-lg text-muted-foreground tabular">{p.place}</span>
                   <Avatar name={p.name} path={p.photo_path} className="size-9" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{p.name}</span>

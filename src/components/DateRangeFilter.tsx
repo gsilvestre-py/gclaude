@@ -52,15 +52,15 @@ export function DateRangeFilter({
     <div className="mb-5 flex flex-wrap items-center gap-2">
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
-          <Button variant="outline" className="min-w-0 justify-between">
+          <Button variant="outline" className="min-w-0 justify-between font-sans text-sm font-semibold normal-case tracking-normal">
             <CalendarDays className="text-primary" />
             <span className="truncate">{rangeLabel(value)}</span>
             <ChevronDown className="text-muted-foreground" />
           </Button>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content align="start" sideOffset={6} className="z-50 rounded-2xl border border-border bg-card p-3 shadow-xl">
-            <style>{`.has-match:not([data-selected]) button { background: hsl(145 60% 90%); font-weight: 700; } .rdp-root { --rdp-accent-color: hsl(147 82% 28%); --rdp-accent-background-color: hsl(145 60% 93%); --rdp-day-width: 40px; --rdp-day-height: 40px; --rdp-day_button-width: 38px; --rdp-day_button-height: 38px; }`}</style>
+          <Popover.Content align="start" sideOffset={6} className="z-50 rounded-2xl border-2 border-tinta bg-card p-3 shadow-[4px_4px_0_var(--color-tinta)]">
+            <style>{`.has-match:not([data-selected]) button { background: #e2f0e1; font-weight: 700; } .rdp-root { --rdp-accent-color: #0f7a37; --rdp-accent-background-color: #e2f0e1; --rdp-day-width: 40px; --rdp-day-height: 40px; --rdp-day_button-width: 38px; --rdp-day_button-height: 38px; }`}</style>
             <Tabs value={mode} onValueChange={(v) => setMode(v as 'day' | 'range')}>
               <TabsList className="mb-2">
                 <TabsTrigger value="day">Dia</TabsTrigger>
