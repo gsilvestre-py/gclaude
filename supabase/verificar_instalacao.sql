@@ -22,8 +22,7 @@ with checks as (
 select
   case
     when not initial_ok then 'INCOMPLETO: falta o script inicial (20261209120000_initial_schema.sql)'
-    when not stars_ok then 'FALTA: rode 20261209150000_star_rating.sql e depois 20261209160000_half_stars.sql'
-    when not half_stars_ok then 'FALTA: rode 20261209160000_half_stars.sql (meia estrela)'
+    when not (stars_ok and half_stars_ok) then 'FALTA: rode 20261209160000_half_stars.sql (nível em meia estrela)'
     else 'OK: o banco está completo'
   end as resultado,
   (select string_agg(table_name, ', ' order by table_name)

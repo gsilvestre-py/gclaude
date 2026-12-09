@@ -39,7 +39,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 2. No painel, abra **SQL Editor** e rode, **um de cada vez e na ordem**, os arquivos da pasta `supabase/migrations`:
    1. `20261209120000_initial_schema.sql`
    2. `20261209150000_star_rating.sql`
-   3. `20261209160000_half_stars.sql`
+   3. `20261209160000_half_stars.sql` (se o 2 foi pulado, este faz o trabalho dos dois)
    - Ou, com a [CLI do Supabase](https://supabase.com/docs/guides/cli): `supabase link --project-ref <ref>` e `supabase db push`.
    - Para conferir, rode `supabase/verificar_instalacao.sql`: a resposta deve ser "OK: o banco está completo", ou diz qual script falta. Cada script roda uma vez só; rodar de novo dá erro de "already exists".
 3. Em **Authentication → Sign In / Providers → Email**, **desligue "Confirm email"** e salve. O login é por nome de usuário, sem e-mail, então não há como confirmar (veja "Contas" abaixo).
