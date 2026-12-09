@@ -115,6 +115,8 @@ select public.record_event((select v from ctx where k = 'match'), 'goal', (selec
 select public.record_event((select v from ctx where k = 'match'), 'red_card', (select v from ctx where k = 'p5'));
 do $$ begin
   assert (select status from public.match_players where player_id = (select v from ctx where k = 'p5')) = 'sent_off', 'red card';
+  assert (select position from public.queue_entries where player_id = (select v from ctx where k = 'p5'))
+       = (select max(position) from public.queue_entries), 'sent-off player goes to the end of the line';
 end $$;
 select public.undo_last_event((select v from ctx where k = 'match'));
 do $$ begin

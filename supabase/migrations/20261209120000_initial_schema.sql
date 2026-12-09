@@ -698,6 +698,13 @@ begin
     update public.match_players
       set status = case when p_type = 'red_card' then 'sent_off' else 'removed' end, left_at = now()
       where match_id = p_match and player_id = p_player;
+    -- A player sent off or taken off goes to the end of the line instead of jumping
+    -- straight into the next match.
+    if m.match_day_id is not null then
+      update public.queue_entries q
+        set position = (select max(q2.position) + 1 from public.queue_entries q2 where q2.match_day_id = m.match_day_id)
+        where q.match_day_id = m.match_day_id and q.player_id = p_player;
+    end if;
   end if;
   return v_id;
 end;
