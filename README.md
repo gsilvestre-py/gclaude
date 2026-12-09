@@ -65,7 +65,7 @@ npm run build      # gera a versão de produção em dist/
 
 1. Em [netlify.com](https://www.netlify.com), entre com sua conta do GitHub e clique em **Add new project → Import an existing project → GitHub**.
 2. Escolha este repositório. O `netlify.toml` já define o comando de build, a pasta `dist` e as rotas.
-3. Antes de publicar, em **Environment variables**, adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Elas entram no app na hora do build: se adicionar depois, rode um novo deploy.
+3. Não precisa configurar variáveis: o `netlify.toml` já traz o endereço e a chave pública (publishable) do Supabase. Para usar outro projeto Supabase, troque esses dois valores no arquivo.
 4. Clique em **Deploy**. Depois, coloque o endereço gerado (ex.: `https://pelada-pro.netlify.app`) no Supabase, em **Authentication → URL Configuration → Site URL**.
 
 A **Vercel** também funciona (o `vercel.json` já está pronto): importe o repositório, adicione as mesmas duas variáveis e publique.
