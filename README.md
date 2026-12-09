@@ -61,14 +61,14 @@ npm run build      # gera a versão de produção em dist/
 
 ### 4. Publicar
 
-O jeito mais simples é a [Vercel](https://vercel.com) (plano gratuito):
+**Netlify** (plano gratuito):
 
-1. Entre com sua conta do GitHub e clique em **Add New → Project**.
-2. Escolha este repositório. A Vercel reconhece o Vite sozinha (o `vercel.json` já cuida das rotas).
-3. Em **Environment Variables**, adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
-4. Clique em **Deploy**. Depois, coloque o endereço gerado (ex.: `https://pelada-pro.vercel.app`) no Supabase, em **Authentication → URL Configuration → Site URL**.
+1. Em [netlify.com](https://www.netlify.com), entre com sua conta do GitHub e clique em **Add new project → Import an existing project → GitHub**.
+2. Escolha este repositório. O `netlify.toml` já define o comando de build, a pasta `dist` e as rotas.
+3. Antes de publicar, em **Environment variables**, adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Elas entram no app na hora do build: se adicionar depois, rode um novo deploy.
+4. Clique em **Deploy**. Depois, coloque o endereço gerado (ex.: `https://pelada-pro.netlify.app`) no Supabase, em **Authentication → URL Configuration → Site URL**.
 
-Outras hospedagens de site estático também servem (Netlify, Cloudflare Pages): configure as duas variáveis e faça todas as rotas apontarem para `index.html`.
+A **Vercel** também funciona (o `vercel.json` já está pronto): importe o repositório, adicione as mesmas duas variáveis e publique.
 
 ## Testes
 
