@@ -5,11 +5,7 @@
 [build.environment]
   # Vite 8 needs Node 20.19+ or 22.12+.
   NODE_VERSION = "22"
-  # Supabase project. Both values are public by design: they ship inside the app's
-  # JavaScript anyway, and row-level security protects the data. Never put the
-  # secret / service_role key here.
-  VITE_SUPABASE_URL = "https://gpvgxvsueecszlrmdyjy.supabase.co"
-  VITE_SUPABASE_ANON_KEY = "sb_publishable_W54seiMa76aReevPlEZtRA_t8tPSpmX"
+  # The Supabase project comes from .env.production.
 
 # Single-page app: every route is served by index.html (files that exist are served first).
 [[redirects]]

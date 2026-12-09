@@ -42,14 +42,11 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 
 ### 2. Variáveis de ambiente
 
-Copie `.env.example` para `.env.local` e preencha com os dados de **Project Settings → API**:
+O arquivo `.env.production` já traz o endereço e a chave pública (publishable) do projeto Supabase do app; é ele que a versão publicada usa, em qualquer hospedagem. Para usar outro projeto, troque os dois valores nesse arquivo (estão em **Project Settings → API**).
 
-```
-VITE_SUPABASE_URL=https://<seu-projeto>.supabase.co
-VITE_SUPABASE_ANON_KEY=<chave anon / publishable>
-```
+Para desenvolvimento local, copie `.env.example` para `.env.local` e preencha do mesmo jeito.
 
-Use só a chave **anon** (pública). Nunca coloque a chave `service_role` no app.
+Use só a chave **anon / publishable** (pública). Nunca coloque a chave secreta (`service_role`) no app nem no repositório.
 
 ### 3. Rodar
 
@@ -61,14 +58,18 @@ npm run build      # gera a versão de produção em dist/
 
 ### 4. Publicar
 
-**Netlify** (plano gratuito):
+Não é preciso configurar variáveis em nenhuma hospedagem: elas vêm do `.env.production`.
 
-1. Em [netlify.com](https://www.netlify.com), entre com sua conta do GitHub e clique em **Add new project → Import an existing project → GitHub**.
-2. Escolha este repositório. O `netlify.toml` já define o comando de build, a pasta `dist` e as rotas.
-3. Não precisa configurar variáveis: o `netlify.toml` já traz o endereço e a chave pública (publishable) do Supabase. Para usar outro projeto Supabase, troque esses dois valores no arquivo.
-4. Clique em **Deploy**. Depois, coloque o endereço gerado (ex.: `https://pelada-pro.netlify.app`) no Supabase, em **Authentication → URL Configuration → Site URL**.
+**Vercel** (plano gratuito Hobby):
 
-A **Vercel** também funciona (o `vercel.json` já está pronto): importe o repositório, adicione as mesmas duas variáveis e publique.
+1. Em [vercel.com](https://vercel.com), entre com sua conta do GitHub e clique em **Add New → Project**.
+2. Escolha este repositório e clique em **Deploy**. O `vercel.json` já cuida das rotas.
+
+**Netlify**: importe o repositório; o `netlify.toml` já define build, pasta `dist` e rotas.
+
+**Cloudflare Pages**: importe o repositório, com comando de build `npm run build` e pasta `dist`.
+
+Depois de publicar, coloque o endereço gerado no Supabase, em **Authentication → URL Configuration → Site URL**. É para ele que o link de confirmação do cadastro leva.
 
 ## Testes
 
