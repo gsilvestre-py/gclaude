@@ -9,6 +9,7 @@ import { GroupContext } from '@/data/group-context'
 import { useGroup } from '@/data/groups'
 import { useGroupRealtime } from '@/data/realtime'
 import { supabase } from '@/lib/supabase'
+import { BrandMark, BrandName } from '@/components/brand'
 import { cn } from '@/lib/utils'
 import { LAST_GROUP_KEY } from '@/lib/constants'
 
@@ -63,11 +64,8 @@ export function GroupLayout() {
       <div className="min-h-dvh lg:pl-64">
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-card lg:flex">
-          <div className="flex items-center gap-2 px-5 py-5">
-            <span className="flex size-9 items-center justify-center rounded-full bg-brand">
-              <Trophy className="size-5 text-white" />
-            </span>
-            <span className="text-lg font-extrabold">Pelada Pro</span>
+          <div className="px-5 py-5">
+            <BrandName />
           </div>
           <div className="mx-3 mb-3 rounded-xl bg-muted px-3 py-2">
             <p className="text-xs font-semibold text-muted-foreground">Grupo</p>
@@ -92,9 +90,7 @@ export function GroupLayout() {
 
         {/* Mobile header */}
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:hidden">
-          <span className="flex size-8 items-center justify-center rounded-full bg-brand">
-            <Trophy className="size-4 text-white" />
-          </span>
+          <BrandMark className="size-8" />
           <span className="truncate font-extrabold">{group.name}</span>
         </header>
 

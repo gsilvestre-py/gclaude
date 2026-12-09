@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ChevronRight, LogOut, Plus, Shield, Users } from 'lucide-react'
+import { BrandName } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Textarea } from '@/components/ui/form'
@@ -55,8 +56,9 @@ export function GroupsPage() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-3xl px-4 py-6 sm:py-10">
-      <div className="mb-6 flex items-center justify-between gap-3">
+      <div className="mb-6 flex items-start justify-between gap-3">
         <div>
+          <BrandName className="mb-4" />
           <h1 className="text-3xl font-extrabold tracking-tight">Meus Grupos</h1>
           <p className="text-sm text-muted-foreground">Escolha um grupo ou crie um novo</p>
         </div>

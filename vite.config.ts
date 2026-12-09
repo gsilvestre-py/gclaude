@@ -12,12 +12,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Pelada Pro',
-        short_name: 'Pelada Pro',
+        name: 'Dois ou Oito · pelada app',
+        short_name: 'Dois ou Oito',
         description: 'Organize sua pelada: fila de chegada, sorteio de times, placar ao vivo e ranking.',
         lang: 'pt-BR',
         theme_color: '#0b6b3a',
-        background_color: '#f5f7f9',
+        background_color: '#f8d31c',
         display: 'standalone',
         start_url: '/',
         icons: [

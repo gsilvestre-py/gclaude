@@ -1,4 +1,4 @@
-# Pelada Pro
+# Dois ou Oito · pelada app
 
 App para organizar peladas pelo celular: lista de chegada, sorteio de times, partida ao vivo com placar e cronômetro, rodízio de quem sai, histórico, estatísticas e ranking.
 

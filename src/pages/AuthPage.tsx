@@ -1,17 +1,53 @@
-import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { forwardRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/form'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/data/auth'
-import { AuthCover, type CoverVariant } from '@/features/auth/cover'
+import { AuthCover } from '@/features/auth/cover'
 import { supabase } from '@/lib/supabase'
 import { loginEmail, normalizeUsername, usernameProblem } from '@/lib/username'
-import { CONFIRM_EMAIL_ON_MESSAGE, errorMessage } from '@/lib/utils'
+import { CONFIRM_EMAIL_ON_MESSAGE, cn, errorMessage } from '@/lib/utils'
 
 // Phones capitalize and autocorrect the first word; a username must stay as typed.
 const usernameInputProps = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const
+
+// Poster look for the login card: typewriter labels, inked inputs, stamped button.
+function PosterField({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="font-type text-[13px] uppercase tracking-wide">
+        {label}
+      </label>
+      {children}
+      {hint && <p className="text-xs text-tinta/70">{hint}</p>}
+    </div>
+  )
+}
+
+const PosterInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
+  <input
+    ref={ref}
+    className={cn(
+      'h-12 w-full rounded-lg border-2 border-tinta bg-white px-3 text-base text-tinta placeholder:text-tinta/40',
+      'focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gramado',
+      className,
+    )}
+    {...props}
+  />
+))
+PosterInput.displayName = 'PosterInput'
+
+const posterTab = cn(
+  'h-10 rounded-lg font-display text-lg font-normal uppercase tracking-wider text-tinta/60',
+  'data-[state=active]:bg-tinta data-[state=active]:text-canarinho data-[state=active]:shadow-none',
+)
+
+const posterButton = cn(
+  'mt-1 h-13 rounded-lg border-2 border-tinta bg-gramado font-display text-2xl font-normal uppercase tracking-wider text-canarinho',
+  'shadow-[4px_4px_0_var(--color-tinta)] hover:bg-[#0f7a37]',
+  'active:translate-x-[3px] active:translate-y-[3px] active:shadow-[1px_1px_0_var(--color-tinta)] transition-[transform,box-shadow]',
+)
 
 export function AuthPage() {
   const { session } = useAuth()
@@ -23,9 +59,6 @@ export function AuthPage() {
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [name, setName] = useState('')
-  // Temporary: ?capa=gramado | sumula previews the cover options.
-  const [params] = useSearchParams()
-  const variant = (['canarinho', 'gramado', 'sumula'].includes(params.get('capa') ?? '') ? params.get('capa') : 'canarinho') as CoverVariant
 
   if (session) return <Navigate to={from} replace />
 
@@ -60,46 +93,50 @@ export function AuthPage() {
   }
 
   return (
-    <AuthCover variant={variant}>
-        <Tabs defaultValue="login">
-          <TabsList className="mb-5">
-            <TabsTrigger value="login">Entrar</TabsTrigger>
-            <TabsTrigger value="signup">Cadastrar</TabsTrigger>
-          </TabsList>
-          <TabsContent value="login">
-            <form onSubmit={signIn} className="flex flex-col gap-4">
-              <Field label="Nome de usuário" htmlFor="login-username">
-                <Input id="login-username" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} {...usernameInputProps} />
-              </Field>
-              <Field label="Senha" htmlFor="login-password">
-                <Input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              </Field>
-              <Button type="submit" size="lg" disabled={busy}>
-                {busy ? 'Entrando...' : 'Entrar'}
-              </Button>
-              <p className="text-center text-xs text-muted-foreground">Esqueceu a senha? Peça ao responsável pelo app para criar uma nova.</p>
-            </form>
-          </TabsContent>
-          <TabsContent value="signup">
-            <form onSubmit={signUp} className="flex flex-col gap-4">
-              <Field label="Seu nome" htmlFor="signup-name">
-                <Input id="signup-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como te chamam na pelada" />
-              </Field>
-              <Field label="Nome de usuário" htmlFor="signup-username" hint="Letras, números, ponto, hífen ou _ (ex.: joao.silva). É com ele que você entra.">
-                <Input id="signup-username" autoComplete="username" required maxLength={20} value={username} onChange={(e) => setUsername(e.target.value)} {...usernameInputProps} />
-              </Field>
-              <Field label="Senha" htmlFor="signup-password" hint="Mínimo de 6 caracteres">
-                <Input id="signup-password" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
-              </Field>
-              <Field label="Repita a senha" htmlFor="signup-repeat">
-                <Input id="signup-repeat" type="password" autoComplete="new-password" required minLength={6} value={repeat} onChange={(e) => setRepeat(e.target.value)} />
-              </Field>
-              <Button type="submit" size="lg" disabled={busy}>
-                {busy ? 'Cadastrando...' : 'Criar conta'}
-              </Button>
-            </form>
-          </TabsContent>
-        </Tabs>
+    <AuthCover>
+      <Tabs defaultValue="login">
+        <TabsList className="mb-5 rounded-xl border-2 border-tinta bg-transparent p-1">
+          <TabsTrigger value="login" className={posterTab}>
+            Entrar
+          </TabsTrigger>
+          <TabsTrigger value="signup" className={posterTab}>
+            Cadastrar
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="login">
+          <form onSubmit={signIn} className="flex flex-col gap-4">
+            <PosterField label="Nome de usuário" htmlFor="login-username">
+              <PosterInput id="login-username" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} {...usernameInputProps} />
+            </PosterField>
+            <PosterField label="Senha" htmlFor="login-password">
+              <PosterInput id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </PosterField>
+            <Button type="submit" size="lg" disabled={busy} className={posterButton}>
+              {busy ? 'Entrando...' : 'Entrar'}
+            </Button>
+            <p className="-rotate-1 text-center font-hand text-xl leading-tight text-anil">Esqueceu a senha? Peça ao responsável pelo app para criar uma nova.</p>
+          </form>
+        </TabsContent>
+        <TabsContent value="signup">
+          <form onSubmit={signUp} className="flex flex-col gap-4">
+            <PosterField label="Seu nome" htmlFor="signup-name">
+              <PosterInput id="signup-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como te chamam na pelada" />
+            </PosterField>
+            <PosterField label="Nome de usuário" htmlFor="signup-username" hint="Letras, números, ponto, hífen ou _ (ex.: joao.silva). É com ele que você entra.">
+              <PosterInput id="signup-username" autoComplete="username" required maxLength={20} value={username} onChange={(e) => setUsername(e.target.value)} {...usernameInputProps} />
+            </PosterField>
+            <PosterField label="Senha" htmlFor="signup-password" hint="Mínimo de 6 caracteres">
+              <PosterInput id="signup-password" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+            </PosterField>
+            <PosterField label="Repita a senha" htmlFor="signup-repeat">
+              <PosterInput id="signup-repeat" type="password" autoComplete="new-password" required minLength={6} value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+            </PosterField>
+            <Button type="submit" size="lg" disabled={busy} className={posterButton}>
+              {busy ? 'Cadastrando...' : 'Criar conta'}
+            </Button>
+          </form>
+        </TabsContent>
+      </Tabs>
     </AuthCover>
   )
 }
