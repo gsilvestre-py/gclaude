@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Flag, Pause, Play, Shuffle, SkipForward, Trophy, Undo2, XCircle } from 'lucide-react'
+import { Flag, Minus, Pause, Play, Plus, Shuffle, SkipForward, Timer, Trophy, Undo2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select } from '@/components/ui/form'
+import { Input, Select } from '@/components/ui/form'
 import { Badge, EmptyState } from '@/components/ui/misc'
 import { TeamName } from '@/components/ui/team-chip'
 import { eventMinute, formatClock, remainingSeconds } from '@/domain/clock'
@@ -131,12 +131,50 @@ function ColorPicker({ match, actions, disabled }: { match: Match; actions: Acti
   )
 }
 
+const MIN_MINUTES = 1
+const MAX_MINUTES = 90
+
+/** Minutes field with − and + buttons, sized for thumbs. */
+function MinutesStepper({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  const current = Number(value) || 0
+  const step = (delta: number) => onChange(String(Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, current + delta))))
+  const round = 'flex size-11 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:bg-muted disabled:opacity-40'
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label="Menos um minuto" className={round} disabled={disabled || current <= MIN_MINUTES} onClick={() => step(-1)}>
+        <Minus className="size-5" />
+      </button>
+      <label className="flex items-baseline gap-1">
+        <Input
+          aria-label="Minutos"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={2}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 2))}
+          onFocus={(e) => e.target.select()}
+          className="h-11 w-16 text-center text-xl font-bold tabular"
+        />
+        <span className="text-sm font-semibold text-muted-foreground">min</span>
+      </label>
+      <button type="button" aria-label="Mais um minuto" className={round} disabled={disabled || current >= MAX_MINUTES} onClick={() => step(1)}>
+        <Plus className="size-5" />
+      </button>
+    </div>
+  )
+}
+
 function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchState; actions: Actions; isAdmin: boolean; onDraw: () => void; match: Match }) {
   const n = match.players_per_team
   const [selected, setSelected] = useState<Player | null>(null)
   const [replacing, setReplacing] = useState<Player | null>(null)
   const [completing, setCompleting] = useState<'A' | 'B' | null>(null)
   const complete = state.teamA.length === n && state.teamB.length === n
+  const [minutesText, setMinutesText] = useState(String(state.group.period_minutes))
+  const minutes = Number(minutesText)
+  const minutesOk = Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= MAX_MINUTES
+  const periods = match.number_of_periods
   const lineOptions = state.line.map((p) => ({ player: p, hint: `${p.place}º da fila` }))
 
   return (
@@ -157,6 +195,27 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
       </div>
 
       {isAdmin && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4 sm:pt-5">
+            <div>
+              <p className="flex items-center gap-1.5 font-bold">
+                <Timer className="size-4 text-primary" />
+                {periods > 1 ? 'Duração de cada tempo' : 'Duração da partida'}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {minutesOk
+                  ? periods > 1
+                    ? `${periods} tempos de ${minutes} min`
+                    : 'Fica salva para as próximas partidas'
+                  : `De ${MIN_MINUTES} a ${MAX_MINUTES} minutos`}
+              </p>
+            </div>
+            <MinutesStepper value={minutesText} onChange={setMinutesText} disabled={actions.busy} />
+          </CardContent>
+        </Card>
+      )}
+
+      {isAdmin && (
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={actions.cancelDraft} disabled={actions.busy}>
             Desfazer times
@@ -164,7 +223,7 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
           <Button variant="outline" onClick={onDraw} disabled={actions.busy}>
             <Shuffle /> Sortear de novo
           </Button>
-          <Button size="lg" onClick={actions.start} disabled={!complete || actions.busy}>
+          <Button size="lg" onClick={() => actions.start(minutes)} disabled={!complete || !minutesOk || actions.busy}>
             <Play /> Iniciar partida
           </Button>
         </div>

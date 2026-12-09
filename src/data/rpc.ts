@@ -22,7 +22,8 @@ export const rpc = {
       p_team_b_color: args.colorB,
       p_draw_mode: args.mode,
     }),
-  startMatch: (matchId: string) => call<void>('start_match', { p_match: matchId }),
+  startMatch: (matchId: string, periodMinutes: number) =>
+    call<void>('start_match', { p_match: matchId, p_period_minutes: periodMinutes }),
   clock: (matchId: string, action: 'pause' | 'resume' | 'next_period') =>
     call<void>('set_match_clock', { p_match: matchId, p_action: action }),
   recordEvent: (matchId: string, type: string, playerId: string, assistId: string | null = null) =>

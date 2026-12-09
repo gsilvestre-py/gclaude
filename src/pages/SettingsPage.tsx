@@ -25,7 +25,6 @@ export function SettingsPage() {
     description: group.description ?? '',
     players_per_team: group.players_per_team,
     number_of_periods: group.number_of_periods,
-    period_minutes: group.period_minutes,
     goal_limit: group.goal_limit,
     count_own_goals: group.count_own_goals,
     keep_screen_on: group.keep_screen_on,
@@ -96,11 +95,8 @@ export function SettingsPage() {
               <Field label="Jogadores por time" htmlFor="s-ppt" hint="Contando o goleiro, de 1 a 11">
                 <Input id="s-ppt" type="number" inputMode="numeric" min={1} max={11} value={form.players_per_team} onChange={(e) => set('players_per_team', num(e.target.value, 1, 11))} />
               </Field>
-              <Field label="Número de tempos" htmlFor="s-periods" hint="1 para jogo corrido, 2 para dois tempos com intervalo">
+              <Field label="Número de tempos" htmlFor="s-periods" hint="1 para jogo corrido, 2 para dois tempos com intervalo. A duração é escolhida ao iniciar cada partida.">
                 <Input id="s-periods" type="number" inputMode="numeric" min={1} max={4} value={form.number_of_periods} onChange={(e) => set('number_of_periods', num(e.target.value, 1, 4))} />
-              </Field>
-              <Field label="Duração de cada tempo (min)" htmlFor="s-minutes">
-                <Input id="s-minutes" type="number" inputMode="numeric" min={1} max={90} value={form.period_minutes} onChange={(e) => set('period_minutes', num(e.target.value, 1, 90))} />
               </Field>
               <Field label="Limite de gols (opcional)" htmlFor="s-goals" hint="Ao chegar nesse número, o app sugere encerrar">
                 <Input

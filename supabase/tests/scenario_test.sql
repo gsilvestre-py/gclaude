@@ -24,6 +24,11 @@ do $$ begin
     assert false, 'anon should not call RPCs';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.start_match(gen_random_uuid(), 10);
+    assert false, 'anon should not start matches';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 
@@ -110,7 +115,23 @@ do $$ begin
   assert (select count(*) from public.matches) = 1, 'only one draft per day';
 end $$;
 
-select public.start_match((select v from ctx where k = 'match'));
+-- The length is chosen when the match starts and becomes the group's default.
+do $$ begin
+  begin
+    perform public.start_match((select v from ctx where k = 'match'), 0);
+    assert false, 'a 0-minute match should fail';
+  exception when raise_exception then null;
+  end;
+end $$;
+select public.start_match((select v from ctx where k = 'match'), 12);
+do $$ begin
+  assert (select period_minutes from public.matches where id = (select v from ctx where k = 'match')) = 12,
+    'match length chosen at start';
+  assert (select period_minutes from public.groups where id = (select v from ctx where k = 'group')) = 12,
+    'chosen length saved as the group default';
+  assert (select status from public.matches where id = (select v from ctx where k = 'match')) = 'in_progress',
+    'match started';
+end $$;
 
 -- Goal P2 (assist P3), own goal by P4 (counts for A), yellow for P5.
 select public.record_event((select v from ctx where k = 'match'), 'goal', (select v from ctx where k = 'p2'), (select v from ctx where k = 'p3'));

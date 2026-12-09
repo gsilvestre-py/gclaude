@@ -12,14 +12,15 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 - **Partidas**
   - Lista de chegada com reordenação.
   - Sorteio em 3 modos: ordem de chegada, nível técnico, ou ordem + nível técnico.
-  - Cores dos times, ajuste manual antes de começar.
+  - Cores dos times, ajuste manual e duração da partida escolhida na hora de começar (fica salva para as próximas).
+  - Apito de árbitro ao iniciar a partida.
   - Cronômetro sincronizado pelo servidor, tempos, pausa, aviso sonoro no fim do tempo.
   - Gol (com assistência), gol contra, cartões, substituição, jogador que saiu, desfazer o último lance (inclusive substituição).
   - Limite de gols encerra a partida automaticamente.
   - "Quem sai?": entram os próximos da fila; se faltar gente, completa com quem jogou menos hoje.
 - **Histórico**: partidas por dia ou período, detalhes, edição e exclusão de lances (placar e resultados são recalculados).
 - **Estatísticas e Ranking**: Vitória = 3, Empate = 1, Gol = 0,5, Assistência = 0,3.
-- **Configurações**: jogadores por time, número e duração dos tempos, limite de gols, contar gols contra, manter a tela ligada.
+- **Configurações**: jogadores por time, número de tempos, limite de gols, contar gols contra, manter a tela ligada.
 
 ## Correções em relação ao app antigo
 
@@ -40,6 +41,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
    1. `20261209120000_initial_schema.sql`
    2. `20261209150000_star_rating.sql`
    3. `20261209160000_half_stars.sql` (se o 2 foi pulado, este faz o trabalho dos dois)
+   4. `20261209170000_start_match_minutes.sql`
    - Ou, com a [CLI do Supabase](https://supabase.com/docs/guides/cli): `supabase link --project-ref <ref>` e `supabase db push`.
    - Para conferir, rode `supabase/verificar_instalacao.sql`: a resposta deve ser "OK: o banco está completo", ou diz qual script falta. Cada script roda uma vez só; rodar de novo dá erro de "already exists".
 3. Em **Authentication → Sign In / Providers → Email**, **desligue "Confirm email"** e salve. O login é por nome de usuário, sem e-mail, então não há como confirmar (veja "Contas" abaixo).

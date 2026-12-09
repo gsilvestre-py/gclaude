@@ -23,6 +23,9 @@ export function errorMessage(error: unknown): string {
       return 'Você não tem permissão para fazer isso neste grupo.'
     case 'P0001':
       return message
+    // The app calls a database function that is not installed yet.
+    case 'PGRST202':
+      return 'O banco do app precisa ser atualizado: rode o script mais recente da pasta supabase/migrations no SQL Editor do Supabase.'
   }
   if (/Invalid login credentials/i.test(message)) return 'Usuário ou senha incorretos.'
   if (/User already registered/i.test(message)) return 'Esse nome de usuário já está em uso. Escolha outro.'

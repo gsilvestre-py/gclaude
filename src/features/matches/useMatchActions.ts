@@ -12,6 +12,7 @@ import { useRefreshMatch } from '@/data/realtime'
 import { rpc } from '@/data/rpc'
 import type { Match, Player } from '@/lib/db'
 import { errorMessage, localDateISO } from '@/lib/utils'
+import { playStartWhistle, unlockAudio } from '@/lib/whistle'
 import { EVENT_TEXT } from './events'
 import type { MatchState } from './useMatchState'
 
@@ -206,7 +207,17 @@ export function useMatchActions(state: MatchState) {
       if (ok) await run(() => updateMatch(match.id, { status: 'cancelled' }), 'Times desfeitos')
     },
 
-    start: () => match && run(() => rpc.startMatch(match.id), 'Bola rolando!'),
+    /** Starts the match with `minutes` per period, then blows the whistle. */
+    start: (minutes: number) => {
+      if (!match) return
+      unlockAudio() // still inside the tap, so the phone lets the whistle play later
+      return run(async () => {
+        await rpc.startMatch(match.id, minutes)
+        playStartWhistle()
+        // The length becomes the group's default for the next match.
+        await queryClient.invalidateQueries({ queryKey: keys.group(group.id) })
+      }, 'Bola rolando!')
+    },
     pause: () => match && run(() => rpc.clock(match.id, 'pause')),
     resume: () => match && run(() => rpc.clock(match.id, 'resume')),
     nextPeriod: () => match && run(() => rpc.clock(match.id, 'next_period'), 'Intervalo. Retome quando o próximo tempo começar.'),
