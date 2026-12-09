@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/form'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/data/auth'
+import { AuthCover, type CoverVariant } from '@/features/auth/cover'
 import { supabase } from '@/lib/supabase'
 import { loginEmail, normalizeUsername, usernameProblem } from '@/lib/username'
 import { CONFIRM_EMAIL_ON_MESSAGE, errorMessage } from '@/lib/utils'
@@ -23,6 +23,9 @@ export function AuthPage() {
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [name, setName] = useState('')
+  // Temporary: ?capa=gramado | sumula previews the cover options.
+  const [params] = useSearchParams()
+  const variant = (['canarinho', 'gramado', 'sumula'].includes(params.get('capa') ?? '') ? params.get('capa') : 'canarinho') as CoverVariant
 
   if (session) return <Navigate to={from} replace />
 
@@ -57,16 +60,7 @@ export function AuthPage() {
   }
 
   return (
-    <div className="bg-hero flex min-h-dvh items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-2xl sm:p-8">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex size-16 items-center justify-center rounded-full bg-brand shadow-[0_0_30px_hsl(145_80%_42%/0.35)]">
-            <Trophy className="size-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight">Pelada Pro</h1>
-          <p className="text-sm text-muted-foreground">Gerencie suas peladas como um profissional</p>
-        </div>
-
+    <AuthCover variant={variant}>
         <Tabs defaultValue="login">
           <TabsList className="mb-5">
             <TabsTrigger value="login">Entrar</TabsTrigger>
@@ -106,7 +100,6 @@ export function AuthPage() {
             </form>
           </TabsContent>
         </Tabs>
-      </div>
-    </div>
+    </AuthCover>
   )
 }

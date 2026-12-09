@@ -2,6 +2,16 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Identity "Dois ou Oito": poster headline, marker handwriting, typewriter. */
+  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  --font-hand: "Caveat", "Comic Sans MS", cursive;
+  --font-type: "Special Elite", "Courier New", monospace;
+
+  --color-canarinho: #f8d31c;
+  --color-gramado: #128a3f;
+  --color-anil: #1f3f99;
+  --color-tinta: #141414;
+  --color-kraft: #ead6a4;
 
   --color-background: hsl(210 20% 97%);
   --color-foreground: hsl(210 25% 10%);
@@ -47,4 +57,31 @@ body {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Film grain over a poster background (children need position + z-index above it). */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+}
+
+/* Printed halftone fill for big type: a solid ink with a dot screen on top. */
+.halftone-text {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.28) 28%, transparent 31%),
+    linear-gradient(var(--ink, var(--color-gramado)), var(--ink, var(--color-gramado)));
+  background-size: 7px 7px, auto;
 }
