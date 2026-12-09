@@ -10,6 +10,7 @@ for f in supabase/migrations/*.sql; do
   $P -d pelada_test -f "$f"
 done
 $P -d pelada_test -f supabase/tests/scenario_test.sql
+$P -d pelada_test -f supabase/tests/links_test.sql
 
 # Upgrade paths: a database on the initial schema, with players rated by attributes,
 # then the later migrations. "whole" runs all of them; "half" skips the whole-star

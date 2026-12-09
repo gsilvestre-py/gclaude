@@ -130,16 +130,6 @@ export async function fetchLineup(matchId: string): Promise<MatchPlayer[]> {
   return data as MatchPlayer[]
 }
 
-export async function removeFromQueue(dayId: string, playerId: string) {
-  const { error } = await supabase.from('queue_entries').delete().eq('match_day_id', dayId).eq('player_id', playerId)
-  if (error) throw error
-}
-
-export async function updateMatch(matchId: string, patch: Record<string, unknown>) {
-  const { error } = await supabase.from('matches').update(patch).eq('id', matchId)
-  if (error) throw error
-}
-
 export async function fetchMatch(matchId: string): Promise<Match> {
   const { data, error } = await supabase.from('matches').select('*').eq('id', matchId).single()
   if (error) throw error

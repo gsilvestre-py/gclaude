@@ -2,21 +2,25 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useConfirm } from '@/components/ui/confirm'
+import { elapsedSeconds } from '@/domain/clock'
 import { teamColor } from '@/domain/colors'
 import { rotate, type Leaving } from '@/domain/rotation'
 import { drawTeams, DRAW_MODES, resizeTeams } from '@/domain/teams'
 import type { DrawMode } from '@/domain/types'
-import { updateGroup } from '@/data/groups'
 import { keys } from '@/data/keys'
-import { fetchDayGames, fetchLineup, fetchMatch, removeFromQueue, updateMatch } from '@/data/matchday'
+import { fetchDayGames, fetchLineup, fetchMatch } from '@/data/matchday'
 import { useRefreshMatch } from '@/data/realtime'
 import { rpc } from '@/data/rpc'
-import type { Match, Player } from '@/lib/db'
+import type { Match, MatchEvent, Player } from '@/lib/db'
+import { supabase } from '@/lib/supabase'
 import { errorMessage, localDateISO } from '@/lib/utils'
 import { playStartWhistle, unlockAudio } from '@/lib/whistle'
-import { EVENT_TEXT } from './events'
+import { describeEvent, EVENT_TEXT } from './events'
 import type { MatchState } from './useMatchState'
 
+
+/** Goals for the same team this close together (in match seconds) get a "is it another goal?" check. */
+const DUPLICATE_WINDOW_SECONDS = 20
 
 export function colorsKey(groupId: string) {
   return `pelada:colors:${groupId}`
@@ -40,6 +44,10 @@ export function useMatchActions(state: MatchState) {
       return result
     } catch (err) {
       toast.error(errorMessage(err))
+      // A link da mesa that stopped working: reload the group so the guest screen says so.
+      if (/^Sem permissão para controlar/.test((err as { message?: string })?.message ?? '')) {
+        void queryClient.invalidateQueries({ queryKey: keys.group(group.id) })
+      }
       return undefined
     } finally {
       setBusy(false)
@@ -60,17 +68,19 @@ export function useMatchActions(state: MatchState) {
   }
 
   const ids = (list: Player[]) => list.map((p) => p.id)
+
+  /** The group's current players per team, read fresh: another phone may have changed it. */
+  const fetchPlayersPerTeam = async () => {
+    const { data } = await supabase.from('groups').select('players_per_team').eq('id', group.id).maybeSingle()
+    return (data?.players_per_team as number | undefined) ?? n
+  }
   const names = (list: Player[]) => list.map((p) => p.name).join(', ')
 
-  /** Players per team is the group's setting: changing it here keeps it for the next matches. */
-  const savePlayersPerTeam = async (size: number) => {
-    if (size === group.players_per_team) return
-    await updateGroup(group.id, { players_per_team: size })
-    await queryClient.invalidateQueries({ queryKey: keys.group(group.id) })
-  }
+  /** Saving a draft also makes its players per team the group's default: refresh it. */
+  const refreshGroup = () => queryClient.invalidateQueries({ queryKey: keys.group(group.id) })
 
   /** Rebuild the draft with new lineups (same colours and mode). */
-  const resaveDraft = async (draft: Match, teamA: Player[], teamB: Player[]) =>
+  const resaveDraft = async (draft: Match, teamA: Player[], teamB: Player[], size = draft.players_per_team) =>
     rpc.saveDraft({
       dayId: day!.id,
       teamA: ids(teamA),
@@ -78,7 +88,35 @@ export function useMatchActions(state: MatchState) {
       colorA: draft.team_a_color,
       colorB: draft.team_b_color,
       mode: 'manual',
+      size,
     })
+
+  /**
+   * With several phones on the same match, two people may record the same goal.
+   * Asks before recording a goal for a team that scored in the last few seconds.
+   */
+  const confirmNotDuplicate = async (type: 'goal' | 'own_goal', player: Player) => {
+    if (!match) return true
+    const playerTeam = state.teamA.some((p) => p.id === player.id) ? 'A' : 'B'
+    const scoring = (e: Pick<MatchEvent, 'type' | 'team'>) => (e.type === 'own_goal' ? (e.team === 'A' ? 'B' : 'A') : e.team)
+    const team = scoring({ type, team: playerTeam })
+    const nowSecond = elapsedSeconds(match, Date.now())
+    const recent = [...state.events].reverse().find(
+      (e) =>
+        (e.type === 'goal' || e.type === 'own_goal') &&
+        scoring(e) === team &&
+        e.period === match.current_period &&
+        nowSecond - e.match_second <= DUPLICATE_WINDOW_SECONDS,
+    )
+    if (!recent) return true
+    const nameOf = (id: string | null | undefined) => (id ? state.byId.get(id)?.name ?? '?' : '')
+    const teamLabel = teamColor(team === 'A' ? match.team_a_color : match.team_b_color).label
+    return confirm({
+      title: `Já marcaram um gol do ${teamLabel} agora há pouco`,
+      description: `${describeEvent(recent, nameOf)}${recent.created_by_name ? `, marcado por ${recent.created_by_name}` : ''}. É outro gol?`,
+      confirmLabel: 'Sim, é outro gol',
+    })
+  }
 
   return {
     busy,
@@ -100,7 +138,7 @@ export function useMatchActions(state: MatchState) {
         confirmLabel: 'Tirar da lista',
         destructive: true,
       })
-      if (ok) await run(() => removeFromQueue(day.id, player.id), `${player.name} saiu da lista`)
+      if (ok) await run(() => rpc.removeFromQueue(day.id, player.id), `${player.name} saiu da lista`)
     },
 
     moveInLine: (playerId: string, delta: -1 | 1) => {
@@ -150,10 +188,9 @@ export function useMatchActions(state: MatchState) {
       const lineup = drawTeams(line, size, mode, Math.random)
       const title = DRAW_MODES.find((m) => m.value === mode)?.title
       const result = await run(async () => {
-        // The draft copies the group's players per team, so save it first.
-        await savePlayersPerTeam(size)
-        await rpc.saveDraft({ dayId: day.id, teamA: ids(lineup.teamA), teamB: ids(lineup.teamB), colorA, colorB, mode })
+        await rpc.saveDraft({ dayId: day.id, teamA: ids(lineup.teamA), teamB: ids(lineup.teamB), colorA, colorB, mode, size })
         await rpc.reorderQueue(day.id, ids(lineup.queue))
+        await refreshGroup()
         return true
       }, `Times sorteados (${title})`)
       return !!result
@@ -176,9 +213,9 @@ export function useMatchActions(state: MatchState) {
         left.length ? `Voltaram para o início da fila: ${names(left)}.` : '',
       ].filter(Boolean).join(' ')
       return run(async () => {
-        await savePlayersPerTeam(size)
-        await resaveDraft(match, next.teamA, next.teamB)
+        await resaveDraft(match, next.teamA, next.teamB, size)
         await rpc.reorderQueue(day.id, ids(next.queue))
+        await refreshGroup()
         toast.success(`Times de ${size}`, { description: detail || undefined })
       })
     },
@@ -189,7 +226,7 @@ export function useMatchActions(state: MatchState) {
         return
       }
       localStorage.setItem(colorsKey(group.id), `${colorA},${colorB}`)
-      if (match) await run(() => updateMatch(match.id, { team_a_color: colorA, team_b_color: colorB }))
+      if (match) await run(() => rpc.setMatchColors(match.id, colorA, colorB))
       else await queryClient.invalidateQueries({ queryKey: ['active-match'] })
     },
 
@@ -240,7 +277,7 @@ export function useMatchActions(state: MatchState) {
         description: 'Os jogadores voltam para a fila na ordem de chegada.',
         confirmLabel: 'Desfazer',
       })
-      if (ok) await run(() => updateMatch(match.id, { status: 'cancelled' }), 'Times desfeitos')
+      if (ok) await run(() => rpc.cancelMatch(match.id), 'Times desfeitos')
     },
 
     /** Starts the match with `minutes` per period, then blows the whistle. */
@@ -260,6 +297,7 @@ export function useMatchActions(state: MatchState) {
 
     record: async (type: 'goal' | 'own_goal' | 'yellow_card' | 'red_card' | 'removed', player: Player, assist?: Player | null) => {
       if (!match) return
+      if ((type === 'goal' || type === 'own_goal') && !(await confirmNotDuplicate(type, player))) return
       const label =
         type === 'goal'
           ? `Gol de ${player.name}${assist ? ` (assistência de ${assist.name})` : ''}!`
@@ -307,14 +345,14 @@ export function useMatchActions(state: MatchState) {
         confirmLabel: 'Cancelar partida',
         destructive: true,
       })
-      if (ok) await run(() => updateMatch(match.id, { status: 'cancelled', running_since: null }), 'Partida cancelada')
+      if (ok) await run(() => rpc.cancelMatch(match.id), 'Partida cancelada')
     },
 
     /** After a match ends: who leaves, and the next lineup. */
     rotateAfter: (finished: Match, leaving: Leaving) =>
       run(async () => {
         if (!day) return
-        const [lineupRows, gamesToday] = await Promise.all([fetchLineup(finished.id), fetchDayGames(day.id)])
+        const [lineupRows, gamesToday, size] = await Promise.all([fetchLineup(finished.id), fetchDayGames(day.id), fetchPlayersPerTeam()])
         const pick = (team: 'A' | 'B') =>
           lineupRows
             .filter((r) => r.team === team && r.status === 'playing')
@@ -327,7 +365,7 @@ export function useMatchActions(state: MatchState) {
           .filter((id) => !onPitch.has(id))
           .map((id) => state.byId.get(id))
           .filter((p): p is Player => !!p)
-        const next = rotate({ teamA, teamB, line, leaving, playersPerTeam: n, gamesToday, rng: Math.random })
+        const next = rotate({ teamA, teamB, line, leaving, playersPerTeam: size, gamesToday, rng: Math.random })
         await rpc.saveDraft({
           dayId: day.id,
           teamA: ids(next.teamA),
@@ -335,6 +373,7 @@ export function useMatchActions(state: MatchState) {
           colorA: finished.team_a_color,
           colorB: finished.team_b_color,
           mode: 'rotation',
+          size,
         })
         await rpc.reorderQueue(day.id, ids(next.queue))
         const entered = [...next.teamA, ...next.teamB].filter((p) => !onPitch.has(p.id))

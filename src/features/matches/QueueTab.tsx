@@ -14,11 +14,15 @@ import type { MatchState } from './useMatchState'
 export function QueueTab({
   state,
   actions,
+  canRun,
   isAdmin,
   onDraw,
 }: {
   state: MatchState
   actions: ReturnType<typeof useMatchActions>
+  /** May run the day: admins and guests who came through the link da mesa. */
+  canRun: boolean
+  /** Closing the pelada stays with the group's admins. */
   isAdmin: boolean
   onDraw: () => void
 }) {
@@ -56,7 +60,7 @@ export function QueueTab({
           title="Nenhuma pelada aberta"
           description="Marque a chegada dos jogadores para abrir a pelada de hoje. A ordem da lista define quem joga primeiro."
           action={
-            isAdmin && (
+            canRun && (
               <Button onClick={() => setArrivalOpen(true)} disabled={state.players.length === 0}>
                 <UserPlus /> Marcar chegada
               </Button>
@@ -83,7 +87,7 @@ export function QueueTab({
               {line.length} na fila · {onPitch.length} em campo · times de {n}
             </p>
           </div>
-          {isAdmin && (
+          {canRun && (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setArrivalOpen(true)}>
                 <UserPlus /> Marcar chegada
@@ -96,7 +100,7 @@ export function QueueTab({
         </CardContent>
       </Card>
 
-      {!matchRunning && isAdmin && drawPool < 2 * n && (
+      {!matchRunning && canRun && drawPool < 2 * n && (
         <p className="text-sm text-muted-foreground">
           {missingText(2 * n - drawPool)} para sortear dois times de {n}. Ao sortear, dá para diminuir os times.
         </p>
@@ -136,7 +140,7 @@ export function QueueTab({
                       {games > 0 && <span>· {plural(games, 'jogo')} hoje</span>}
                     </span>
                   </span>
-                  {isAdmin && (
+                  {canRun && (
                     <span className="flex items-center">
                       <Button size="icon" variant="ghost" aria-label="Subir" disabled={index === 0 || actions.busy} onClick={() => actions.moveInLine(p.id, -1)}>
                         <ChevronUp />

@@ -69,6 +69,8 @@ export function useMatchState() {
     day: day.data ?? null,
     match: active.data ?? null,
     events: events.data ?? [],
+    /** The running match's events have loaded (so new ones can be told apart). */
+    eventsReady: !!active.data && events.isSuccess,
     lastFinished: lastFinished.data ?? null,
     lastLineup: lastLineup.data ?? [],
     gamesToday: dayGames.data ?? new Map<string, number>(),

@@ -1,4 +1,4 @@
--- Pelada Pro: confere se os scripts do banco (pasta migrations) foram instalados.
+-- Dois ou Oito: confere se os scripts do banco (pasta migrations) foram instalados.
 -- Rode no SQL Editor do Supabase. A coluna "resultado" diz o que falta, se faltar algo.
 
 with checks as (
@@ -22,7 +22,9 @@ with checks as (
             where proname = 'start_match' and pronamespace = 'public'::regnamespace and pronargs = 2)
       as start_minutes_ok,
     exists (select 1 from pg_trigger where tgname = 'players_delete_cancelled_matches')
-      as cleanup_ok
+      as cleanup_ok,
+    exists (select 1 from pg_proc where proname = 'join_match_day' and pronamespace = 'public'::regnamespace)
+      as links_ok
 )
 select
   case
@@ -30,6 +32,7 @@ select
     when not (stars_ok and half_stars_ok) then 'FALTA: rode 20261209160000_half_stars.sql (nível em meia estrela)'
     when not start_minutes_ok then 'FALTA: rode 20261209170000_start_match_minutes.sql (duração ao iniciar a partida)'
     when not cleanup_ok then 'FALTA: rode 20261209180000_delete_players_of_cancelled_matches.sql (excluir jogadores de teste)'
+    when not links_ok then 'FALTA: rode 20261209190000_match_links.sql (link da mesa)'
     else 'OK: o banco está completo'
   end as resultado,
   (select string_agg(table_name, ', ' order by table_name)

@@ -11,7 +11,7 @@ import type { LinePlayer, MatchState } from './useMatchState'
 
 const teamLabel = (index: number) => (index === 0 ? 'Próximo time' : `${index + 1}º time da fila`)
 
-export function UpcomingTab({ state, actions, isAdmin }: { state: MatchState; actions: ReturnType<typeof useMatchActions>; isAdmin: boolean }) {
+export function UpcomingTab({ state, actions, canRun }: { state: MatchState; actions: ReturnType<typeof useMatchActions>; canRun: boolean }) {
   const n = state.group.players_per_team
   const blocks = upcomingTeams(state.line, n)
   const [moving, setMoving] = useState<LinePlayer | null>(null)
@@ -24,7 +24,7 @@ export function UpcomingTab({ state, actions, isAdmin }: { state: MatchState; ac
 
   return (
     <div className="flex flex-col gap-4">
-      {isAdmin && <p className="text-sm text-muted-foreground">Toque em um jogador para trocá-lo de lugar com alguém de outro time da fila.</p>}
+      {canRun && <p className="text-sm text-muted-foreground">Toque em um jogador para trocá-lo de lugar com alguém de outro time da fila.</p>}
       {blocks.map((block, index) => {
         const incomplete = block.length < n
         return (
@@ -46,7 +46,7 @@ export function UpcomingTab({ state, actions, isAdmin }: { state: MatchState; ac
               {block.map((p) => (
                 <button
                   key={p.id}
-                  disabled={!isAdmin}
+                  disabled={!canRun}
                   onClick={() => setMoving(p)}
                   className="flex items-center gap-2 rounded-full border-2 border-tinta/25 bg-background py-1 pl-1 pr-3 text-sm font-semibold transition enabled:hover:border-tinta"
                 >

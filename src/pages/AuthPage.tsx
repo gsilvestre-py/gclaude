@@ -1,10 +1,11 @@
-import { forwardRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/data/auth'
 import { AuthCover } from '@/features/auth/cover'
+import { PosterField, PosterInput, posterButton } from '@/features/auth/poster'
 import { supabase } from '@/lib/supabase'
 import { loginEmail, normalizeUsername, usernameProblem } from '@/lib/username'
 import { CONFIRM_EMAIL_ON_MESSAGE, cn, errorMessage } from '@/lib/utils'
@@ -12,41 +13,9 @@ import { CONFIRM_EMAIL_ON_MESSAGE, cn, errorMessage } from '@/lib/utils'
 // Phones capitalize and autocorrect the first word; a username must stay as typed.
 const usernameInputProps = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const
 
-// Poster look for the login card: typewriter labels, inked inputs, stamped button.
-function PosterField({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="font-type text-[13px] uppercase tracking-wide">
-        {label}
-      </label>
-      {children}
-      {hint && <p className="text-xs text-tinta/70">{hint}</p>}
-    </div>
-  )
-}
-
-const PosterInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
-  <input
-    ref={ref}
-    className={cn(
-      'h-12 w-full rounded-lg border-2 border-tinta bg-white px-3 text-base text-tinta placeholder:text-tinta/40',
-      'focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gramado',
-      className,
-    )}
-    {...props}
-  />
-))
-PosterInput.displayName = 'PosterInput'
-
 const posterTab = cn(
   'h-10 rounded-lg font-display text-lg font-normal uppercase tracking-wider text-tinta/60',
   'data-[state=active]:bg-tinta data-[state=active]:text-canarinho data-[state=active]:shadow-none',
-)
-
-const posterButton = cn(
-  'mt-1 h-13 rounded-lg border-2 border-tinta bg-gramado font-display text-2xl font-normal uppercase tracking-wider text-canarinho',
-  'shadow-[4px_4px_0_var(--color-tinta)] hover:bg-[#0f7a37]',
-  'active:translate-x-[3px] active:translate-y-[3px] active:shadow-[1px_1px_0_var(--color-tinta)] transition-[transform,box-shadow]',
 )
 
 export function AuthPage() {
@@ -60,7 +29,8 @@ export function AuthPage() {
   const [repeat, setRepeat] = useState('')
   const [name, setName] = useState('')
 
-  if (session) return <Navigate to={from} replace />
+  // A link-da-mesa (anonymous) session can still sign in with an account here.
+  if (session && !session.user.is_anonymous) return <Navigate to={from} replace />
 
   const signIn = async (e: FormEvent) => {
     e.preventDefault()

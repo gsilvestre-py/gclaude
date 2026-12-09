@@ -1,6 +1,7 @@
 // Row types for the tables in supabase/migrations. Keep in sync with the schema.
 
-export type Role = 'admin' | 'member'
+/** 'guest': a device that joined the day's pelada through the admin's link. */
+export type Role = 'admin' | 'member' | 'guest'
 export type Foot = 'right' | 'left' | 'both'
 export type MatchStatus = 'draft' | 'in_progress' | 'paused' | 'finished' | 'cancelled'
 export type Team = 'A' | 'B'
@@ -101,4 +102,29 @@ export interface MatchEvent {
   period: number
   match_second: number
   created_at: string
+  created_by: string | null
+  /** Who recorded it ("marcado por"): the guest's or the admin's name. */
+  created_by_name: string | null
+}
+
+/** The day's shareable control link ("link da mesa"). */
+export interface MatchDayLink {
+  id: string
+  match_day_id: string
+  group_id: string
+  token: string
+  created_at: string
+  expires_at: string
+  revoked_at: string | null
+}
+
+/** A device that joined the day through the link. */
+export interface MatchDayGuest {
+  match_day_id: string
+  user_id: string
+  group_id: string
+  link_id: string
+  display_name: string
+  joined_at: string
+  blocked_at: string | null
 }

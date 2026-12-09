@@ -19,6 +19,10 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
   - Gol (com assistência), gol contra, cartões, substituição, jogador que saiu, desfazer o último lance (inclusive substituição).
   - Limite de gols encerra a partida automaticamente.
   - "Quem sai?": entram os próximos da fila; se faltar gente, completa com quem jogou menos hoje.
+- **Link da mesa** (controle em vários celulares): o administrador toca em **Compartilhar controle** na tela Partidas e manda o link (QR code, WhatsApp ou copiar). Quem abre diz só o nome, sem criar conta, e controla a pelada do dia: chegada, sorteio, tempo, gols e assistências, cartões, substituições, encerrar e montar a próxima. Peladeiros, estrelas, configurações e histórico continuam só com administradores, assim como encerrar a pelada.
+  - Um link novo a cada pelada. Vale por 12 horas ou até a pelada ser encerrada; o administrador pode cancelar o link, gerar outro ou tirar um celular da mesa.
+  - Cada lance mostra quem marcou ("marcado por João"). Se dois celulares marcam gol do mesmo time em poucos segundos, o segundo pergunta se é outro gol. Gol marcado em outro celular aparece como aviso.
+  - Precisa do login anônimo ligado no Supabase (veja a Configuração).
 - **Histórico**: partidas por dia ou período, detalhes, edição e exclusão de lances (placar e resultados são recalculados). Exclusão de uma partida ou de todas as do período (útil para apagar testes); estatísticas e ranking deixam de contá-las.
 - **Apagar testes**: exclua as partidas no Histórico; depois os peladeiros de teste podem ser excluídos em Peladeiros.
 - **Estatísticas e Ranking**: Vitória = 3, Empate = 1, Gol = 0,5, Assistência = 0,3.
@@ -45,9 +49,11 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
    3. `20261209160000_half_stars.sql` (se o 2 foi pulado, este faz o trabalho dos dois)
    4. `20261209170000_start_match_minutes.sql`
    5. `20261209180000_delete_players_of_cancelled_matches.sql`
+   6. `20261209190000_match_links.sql` (link da mesa; este pode ser rodado de novo sem erro)
    - Ou, com a [CLI do Supabase](https://supabase.com/docs/guides/cli): `supabase link --project-ref <ref>` e `supabase db push`.
    - Para conferir, rode `supabase/verificar_instalacao.sql`: a resposta deve ser "OK: o banco está completo", ou diz qual script falta. Cada script roda uma vez só; rodar de novo dá erro de "already exists".
 3. Em **Authentication → Sign In / Providers → Email**, **desligue "Confirm email"** e salve. O login é por nome de usuário, sem e-mail, então não há como confirmar (veja "Contas" abaixo).
+   - Na mesma página, ligue **"Allow anonymous sign-ins"** e salve. É o que deixa quem abre o link da mesa entrar sem conta. Sessões anônimas só enxergam a pelada do link e não podem criar grupos.
 4. Em **Authentication → URL Configuration**, coloque o endereço onde o app vai rodar (ex.: `https://seu-app.vercel.app`).
 
 ### 2. Variáveis de ambiente
@@ -104,7 +110,7 @@ npm run typecheck
 npm run lint
 ```
 
-O banco tem um teste de cenário completo (permissões, partida, substituição, desfazer, encerrar, edição no histórico, exclusão de grupo) que roda num PostgreSQL local:
+O banco tem testes de cenário (permissões, partida, substituição, desfazer, encerrar, edição no histórico, exclusão de grupo, e o link da mesa: entrar, controlar a partida, o que o convidado não pode fazer, cancelar, expirar, tirar um celular) que rodam num PostgreSQL local:
 
 ```bash
 PGHOST=... PGPORT=... supabase/tests/run_local.sh
@@ -118,6 +124,7 @@ supabase/tests/        teste de cenário do banco
 src/domain/            regras puras (sorteio, rodízio, estatísticas, relógio, estrelas) com testes
 src/data/              acesso ao Supabase (consultas, funções, tempo real)
 src/features/matches/  tela de partidas (chegada, sorteio, jogo ao vivo, próximos)
+src/features/mesa/     link da mesa: compartilhar (admin) e a tela de quem entra pelo link (/mesa/...)
 src/pages/             demais telas
 src/components/        componentes de interface
 ```

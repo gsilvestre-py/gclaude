@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { Flag, Pause, Play, Shuffle, SkipForward, Timer, Trophy, Undo2, Users, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,6 +10,7 @@ import { TeamName } from '@/components/ui/team-chip'
 import { eventMinute, formatClock, remainingSeconds } from '@/domain/clock'
 import { TEAM_COLORS, teamColor } from '@/domain/colors'
 import { suggestLeaving } from '@/domain/rotation'
+import { useUserId } from '@/data/auth'
 import { fetchMatch } from '@/data/matchday'
 import type { Match, Player } from '@/lib/db'
 import { cn } from '@/lib/utils'
@@ -24,14 +26,14 @@ type Actions = ReturnType<typeof useMatchActions>
 export function MatchTab({
   state,
   actions,
-  isAdmin,
+  canRun,
   onDraw,
   rotationFor,
   setRotationFor,
 }: {
   state: MatchState
   actions: Actions
-  isAdmin: boolean
+  canRun: boolean
   onDraw: () => void
   rotationFor: Match | null
   setRotationFor: (m: Match | null) => void
@@ -73,7 +75,7 @@ export function MatchTab({
                 </span>
                 <TeamName color={lastFinished.team_b_color} />
               </span>
-              {isAdmin && (
+              {canRun && (
                 <Button onClick={() => setRotationFor(lastFinished)}>
                   <SkipForward /> Montar próxima partida
                 </Button>
@@ -86,7 +88,7 @@ export function MatchTab({
           title="Nenhum time montado"
           description="Sorteie os times a partir da fila de chegada, ou monte a próxima partida a partir da última."
           action={
-            isAdmin && (
+            canRun && (
               <Button variant={lastFinished ? 'outline' : 'primary'} onClick={onDraw}>
                 <Shuffle /> Sortear times
               </Button>
@@ -101,9 +103,9 @@ export function MatchTab({
   return (
     <>
       {match.status === 'draft' ? (
-        <DraftView state={state} actions={actions} isAdmin={isAdmin} onDraw={onDraw} match={match} />
+        <DraftView state={state} actions={actions} canRun={canRun} onDraw={onDraw} match={match} />
       ) : (
-        <LiveView state={state} actions={actions} isAdmin={isAdmin} match={match} onFinished={setRotationFor} />
+        <LiveView state={state} actions={actions} canRun={canRun} match={match} onFinished={setRotationFor} />
       )}
       {leaving}
     </>
@@ -163,7 +165,7 @@ function MinutesStepper({ value, onChange, disabled }: { value: string; onChange
   )
 }
 
-function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchState; actions: Actions; isAdmin: boolean; onDraw: () => void; match: Match }) {
+function DraftView({ state, actions, canRun, onDraw, match }: { state: MatchState; actions: Actions; canRun: boolean; onDraw: () => void; match: Match }) {
   const n = match.players_per_team
   const [selected, setSelected] = useState<Player | null>(null)
   const [replacing, setReplacing] = useState<Player | null>(null)
@@ -186,16 +188,16 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
             <p className="font-display text-xl uppercase tracking-wide">Times montados</p>
             <p className="text-sm text-muted-foreground">Confira, ajuste se precisar e comece o jogo.</p>
           </div>
-          <ColorPicker match={match} actions={actions} disabled={!isAdmin || actions.busy} />
+          <ColorPicker match={match} actions={actions} disabled={!canRun || actions.busy} />
         </CardContent>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <TeamCard color={match.team_a_color} players={state.teamA} size={n} onPlayerClick={isAdmin ? setSelected : undefined} onComplete={isAdmin && state.line.length > 0 ? () => setCompleting('A') : undefined} />
-        <TeamCard color={match.team_b_color} players={state.teamB} size={n} onPlayerClick={isAdmin ? setSelected : undefined} onComplete={isAdmin && state.line.length > 0 ? () => setCompleting('B') : undefined} />
+        <TeamCard color={match.team_a_color} players={state.teamA} size={n} onPlayerClick={canRun ? setSelected : undefined} onComplete={canRun && state.line.length > 0 ? () => setCompleting('A') : undefined} />
+        <TeamCard color={match.team_b_color} players={state.teamB} size={n} onPlayerClick={canRun ? setSelected : undefined} onComplete={canRun && state.line.length > 0 ? () => setCompleting('B') : undefined} />
       </div>
 
-      {isAdmin && (
+      {canRun && (
         <Card>
           <CardContent className="flex flex-col divide-y-2 divide-dashed divide-tinta/15 pt-1 sm:pt-2">
             <div className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -241,7 +243,7 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
         </Card>
       )}
 
-      {isAdmin && (
+      {canRun && (
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={actions.cancelDraft} disabled={actions.busy}>
             Desfazer times
@@ -305,13 +307,13 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
 function LiveView({
   state,
   actions,
-  isAdmin,
+  canRun,
   match,
   onFinished,
 }: {
   state: MatchState
   actions: Actions
-  isAdmin: boolean
+  canRun: boolean
   match: Match
   onFinished: (m: Match) => void
 }) {
@@ -324,6 +326,31 @@ function LiveView({
   const [assistFor, setAssistFor] = useState<{ player: Player; team: 'A' | 'B' } | null>(null)
   const [subFor, setSubFor] = useState<Player | null>(null)
   useWakeLock(state.group.keep_screen_on)
+  const userId = useUserId()
+  const nameOf = (id: string | null | undefined) => (id ? state.byId.get(id)?.name ?? '?' : '')
+
+  // Goals recorded on another phone show up as a toast here.
+  const seen = useRef<{ matchId: string; ids: Set<string> } | null>(null)
+  useEffect(() => {
+    if (!state.eventsReady) return
+    if (seen.current?.matchId !== match.id) {
+      seen.current = { matchId: match.id, ids: new Set(state.events.map((e) => e.id)) }
+      return
+    }
+    for (const e of state.events) {
+      if (seen.current.ids.has(e.id)) continue
+      seen.current.ids.add(e.id)
+      if ((e.type !== 'goal' && e.type !== 'own_goal') || !e.created_by || e.created_by === userId) continue
+      const scoring = e.type === 'own_goal' ? (e.team === 'A' ? 'B' : 'A') : e.team
+      const label = teamColor(scoring === 'A' ? match.team_a_color : match.team_b_color).label
+      const name = (id: string | null) => (id ? state.byId.get(id)?.name ?? '?' : '')
+      const who = e.type === 'own_goal' ? `Gol contra de ${name(e.player_id)}` : name(e.player_id)
+      const assist = e.assist_player_id ? ` (assist. ${name(e.assist_player_id)})` : ''
+      toast(`⚽ Gol do ${label}!`, {
+        description: `${who}${assist}${e.created_by_name ? ` · marcado por ${e.created_by_name}` : ''}`,
+      })
+    }
+  }, [state.eventsReady, state.events, state.byId, match.id, match.team_a_color, match.team_b_color, userId])
 
   // Beep once when the clock reaches zero on a running period.
   const signalled = useRef<string>('')
@@ -355,8 +382,7 @@ function LiveView({
     await afterRecord(await actions.record(action, player))
   }
 
-  const nameOf = (id: string | null | undefined) => (id ? state.byId.get(id)?.name ?? '?' : '')
-  const playerClick = (team: 'A' | 'B') => (isAdmin ? (player: Player) => setSelected({ player, team }) : undefined)
+  const playerClick = (team: 'A' | 'B') => (canRun ? (player: Player) => setSelected({ player, team }) : undefined)
   const leftOf = (list: Player[]) =>
     list.map((player) => {
       const row = state.lineupRows.find((r) => r.player_id === player.id)
@@ -393,7 +419,7 @@ function LiveView({
         {match.goal_limit && (
           <p className="bg-white/5 py-1.5 text-center text-xs font-semibold opacity-80">Vence quem fizer {match.goal_limit} gols primeiro</p>
         )}
-        {isAdmin && (
+        {canRun && (
           <div className="flex flex-wrap justify-center gap-2 border-t border-white/10 bg-black/10 p-3">
             {running ? (
               <Button variant="outline" className="border-white/20 bg-white/10 text-white hover:bg-white/20" onClick={actions.pause} disabled={actions.busy}>
@@ -422,7 +448,7 @@ function LiveView({
         )}
       </div>
 
-      {timeUp && isAdmin && (
+      {timeUp && canRun && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border-2 border-destructive bg-destructive-soft p-4">
           <span className="font-semibold text-destructive">
             {lastPeriod ? 'Tempo esgotado! Encerre a partida.' : `Fim do ${match.current_period}º tempo!`}
@@ -439,7 +465,7 @@ function LiveView({
         </div>
       )}
 
-      {isAdmin && <p className="text-center text-sm text-muted-foreground">Toque em um jogador para registrar gol, cartão ou substituição.</p>}
+      {canRun && <p className="text-center text-sm text-muted-foreground">Toque em um jogador para registrar gol, cartão ou substituição.</p>}
 
       <div className="grid gap-4 md:grid-cols-2">
         <TeamCard color={match.team_a_color} players={state.teamA} size={match.players_per_team} events={state.events} left={leftOf(state.leftA)} onPlayerClick={playerClick('A')} />
@@ -467,6 +493,7 @@ function LiveView({
                       ? `: sai ${nameOf(e.player_id)}, entra ${nameOf(e.in_player_id)}`
                       : `: ${nameOf(e.player_id)}`}
                     {e.assist_player_id && <span className="text-muted-foreground"> (assist. {nameOf(e.assist_player_id)})</span>}
+                    {e.created_by_name && <span className="block text-xs text-muted-foreground">marcado por {e.created_by_name}</span>}
                   </span>
                   <TeamName color={e.team === 'A' ? match.team_a_color : match.team_b_color} className="text-xs text-muted-foreground" />
                 </li>
@@ -476,7 +503,7 @@ function LiveView({
         </CardContent>
       </Card>
 
-      {isAdmin && (
+      {canRun && (
         <Button variant="ghost" className="self-center text-muted-foreground" onClick={actions.cancelMatch} disabled={actions.busy}>
           <XCircle /> Cancelar partida
         </Button>
