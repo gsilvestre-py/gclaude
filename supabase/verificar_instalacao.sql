@@ -20,13 +20,16 @@ with checks as (
       as half_stars_ok,
     exists (select 1 from pg_proc
             where proname = 'start_match' and pronamespace = 'public'::regnamespace and pronargs = 2)
-      as start_minutes_ok
+      as start_minutes_ok,
+    exists (select 1 from pg_trigger where tgname = 'players_delete_cancelled_matches')
+      as cleanup_ok
 )
 select
   case
     when not initial_ok then 'INCOMPLETO: falta o script inicial (20261209120000_initial_schema.sql)'
     when not (stars_ok and half_stars_ok) then 'FALTA: rode 20261209160000_half_stars.sql (nível em meia estrela)'
     when not start_minutes_ok then 'FALTA: rode 20261209170000_start_match_minutes.sql (duração ao iniciar a partida)'
+    when not cleanup_ok then 'FALTA: rode 20261209180000_delete_players_of_cancelled_matches.sql (excluir jogadores de teste)'
     else 'OK: o banco está completo'
   end as resultado,
   (select string_agg(table_name, ', ' order by table_name)

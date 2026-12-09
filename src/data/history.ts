@@ -98,6 +98,18 @@ export async function updateEvent(eventId: string, patch: Partial<Pick<MatchEven
   if (error) throw error
 }
 
+/**
+ * Deletes finished matches for good. Their lineups and events go with them, so stats
+ * and ranking no longer count them. Returns how many were deleted.
+ */
+export async function deleteMatches(matchIds: string[]): Promise<number> {
+  const { data, error } = await supabase.from('matches').delete().in('id', matchIds).eq('status', 'finished').select('id')
+  if (error) throw error
+  // Row security hides the rows from non-admins instead of failing.
+  if (matchIds.length > 0 && data.length === 0) throw { code: '42501' }
+  return data.length
+}
+
 export async function deleteEvent(eventId: string) {
   const { error } = await supabase.from('match_events').delete().eq('id', eventId)
   if (error) throw error

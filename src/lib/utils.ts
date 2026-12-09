@@ -16,7 +16,7 @@ export function errorMessage(error: unknown): string {
   const message = e?.message ?? String(error)
   switch (e?.code) {
     case '23503':
-      return 'Este jogador tem partidas no histórico e não pode ser excluído. Marque-o como inativo.'
+      return 'Este jogador tem partidas no histórico e não pode ser excluído. Exclua antes essas partidas no Histórico, ou marque-o como inativo.'
     case '23505':
       return 'Esse registro já existe.'
     case '42501':

@@ -312,13 +312,52 @@ end $$;
 do $$ begin
   update public.groups set name = 'hacked';
   delete from public.match_events;
+  delete from public.matches;
 end $$;
 
 reset role;
 do $$ begin
   assert (select name from public.groups) = 'Pelada do Sábado', 'group untouched by outsider';
   assert (select count(*) from public.match_events) > 0, 'events untouched by outsider';
+  assert (select count(*) from public.matches) > 0, 'matches untouched by outsider';
 end $$;
+
+-- Cleaning up tests.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a1';
+
+-- A player who was only in a cancelled match (an undone draw) can be deleted, and
+-- that match goes with them.
+insert into public.players (group_id, name) values ((select v from ctx where k = 'group'), 'Teste');
+insert into ctx select 'teste', id from public.players where name = 'Teste';
+insert into public.matches (group_id, match_day_id, status)
+values ((select v from ctx where k = 'group'), (select v from ctx where k = 'day'), 'cancelled');
+insert into ctx select 'cancelled', id from public.matches where status = 'cancelled';
+insert into public.match_players (match_id, player_id, team) values
+  ((select v from ctx where k = 'cancelled'), (select v from ctx where k = 'teste'), 'A'),
+  ((select v from ctx where k = 'cancelled'), (select v from ctx where k = 'p8'), 'B');
+delete from public.players where id = (select v from ctx where k = 'teste');
+do $$ begin
+  assert not exists (select 1 from public.players where name = 'Teste'), 'player of a cancelled match deleted';
+  assert not exists (select 1 from public.matches where id = (select v from ctx where k = 'cancelled')), 'cancelled match deleted';
+  assert exists (select 1 from public.players where id = (select v from ctx where k = 'p8')), 'other player of it kept';
+  assert (select count(*) from public.matches where status = 'finished') = 1, 'finished match kept';
+end $$;
+
+-- Deleting a finished match takes its lineup, events and stats with it; its players
+-- can then be deleted.
+delete from public.matches where id = (select v from ctx where k = 'match');
+do $$ begin
+  assert (select count(*) from public.matches) = 0, 'match deleted';
+  assert (select count(*) from public.match_players) = 0, 'lineup deleted with the match';
+  assert (select count(*) from public.match_events) = 0, 'events deleted with the match';
+  assert (select count(*) from public.player_match_stats) = 0, 'stats gone with the match';
+end $$;
+delete from public.players where id = (select v from ctx where k = 'p2');
+do $$ begin
+  assert not exists (select 1 from public.players where id = (select v from ctx where k = 'p2')), 'player deleted after its matches';
+end $$;
+reset role;
 
 -- The admin can delete the whole group: everything cascades, history included.
 set role authenticated;
@@ -328,7 +367,7 @@ reset role;
 do $$ begin
   assert (select count(*) from public.groups) = 0, 'group deleted';
   assert (select count(*) from public.players) = 0, 'players deleted with group';
-  assert (select count(*) from public.match_events) = 0, 'events deleted with group';
+  assert (select count(*) from public.match_days) = 0, 'days deleted with group';
 end $$;
 
 \o

@@ -14,19 +14,66 @@ import { TeamName } from '@/components/ui/team-chip'
 import { eventMinute } from '@/domain/clock'
 import { teamColor } from '@/domain/colors'
 import { useCurrentGroup } from '@/data/group-context'
-import { deleteEvent, updateEvent, useFinishedMatches, useMatchDates, useMatchDetail, type DateRange } from '@/data/history'
+import { deleteEvent, deleteMatches, updateEvent, useFinishedMatches, useMatchDates, useMatchDetail, type DateRange } from '@/data/history'
+import { keys } from '@/data/keys'
 import { usePlayerMap } from '@/data/players'
 import type { Match, MatchEvent, MatchPlayer, Player } from '@/lib/db'
-import { errorMessage } from '@/lib/utils'
+import { errorMessage, plural } from '@/lib/utils'
 import { EVENT_EMOJI, EVENT_TEXT } from '@/features/matches/events'
 
+/** "09/12/2026", or "09/12 a 15/12/2026" for a longer period. */
+function periodLabel({ from, to }: DateRange) {
+  const end = format(to, 'dd/MM/yyyy')
+  if (format(from, 'yyyy-MM-dd') === format(to, 'yyyy-MM-dd')) return end
+  return `${format(from, from.getFullYear() === to.getFullYear() ? 'dd/MM' : 'dd/MM/yyyy')} a ${end}`
+}
+
+/**
+ * After deleting matches every screen that counts them must refresh. The deleted
+ * matches' own detail queries are dropped instead: there is nothing left to fetch.
+ */
+function useRefreshAfterDelete() {
+  const queryClient = useQueryClient()
+  return (deletedIds: string[]) => {
+    for (const id of deletedIds) queryClient.removeQueries({ queryKey: keys.matchDetail(id) })
+    return queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== keys.matchDetail('')[0] })
+  }
+}
+
 export function HistoryPage() {
-  const { group } = useCurrentGroup()
+  const { group, isAdmin } = useCurrentGroup()
   const dates = useMatchDates(group.id)
   const [range, setRange] = useState<DateRange | null>(null)
   const effective = range ?? defaultRange(dates.data)
   const matches = useFinishedMatches(group.id, effective)
   const [openId, setOpenId] = useState<string | null>(null)
+  const confirm = useConfirm()
+  const refreshAfterDelete = useRefreshAfterDelete()
+  const [deleting, setDeleting] = useState(false)
+  const shown = matches.data ?? []
+
+  const deleteShown = async () => {
+    const count = shown.length
+    const ok = await confirm({
+      title: count === 1 ? 'Excluir a partida deste período?' : `Excluir as ${count} partidas deste período?`,
+      description: `${count === 1 ? `A partida de ${periodLabel(effective)} sai` : `As ${count} partidas de ${periodLabel(effective)} saem`} do histórico, com placar, lances e estatísticas. O ranking é recalculado. Não dá para desfazer.`,
+      confirmLabel: count === 1 ? 'Excluir partida' : `Excluir ${count} partidas`,
+      destructive: true,
+    })
+    if (!ok) return
+    setDeleting(true)
+    try {
+      const ids = shown.map((m) => m.id)
+      const deleted = await deleteMatches(ids)
+      await refreshAfterDelete(ids)
+      setRange(null)
+      toast.success(`${plural(deleted, 'partida excluída', 'partidas excluídas')}.`)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   if (dates.isLoading) return <PageLoader />
 
@@ -40,9 +87,14 @@ export function HistoryPage() {
         <EmptyState icon={<CalendarClock />} title="Nenhuma partida neste período" description="As partidas encerradas aparecem aqui. Os dias destacados no calendário têm jogos." />
       ) : (
         <div className="flex flex-col gap-2">
-          {matches.data!.map((m) => (
+          {shown.map((m) => (
             <MatchRow key={m.id} match={m} onOpen={() => setOpenId(m.id)} />
           ))}
+          {isAdmin && (
+            <Button variant="ghost" className="mt-2 self-center text-destructive" onClick={deleteShown} disabled={deleting}>
+              <Trash2 /> {shown.length === 1 ? 'Excluir a partida deste período' : `Excluir as ${shown.length} partidas deste período`}
+            </Button>
+          )}
         </div>
       )}
       {openId && <MatchDetailDialog matchId={openId} onClose={() => setOpenId(null)} />}
@@ -87,6 +139,28 @@ function MatchDetailDialog({ matchId, onClose }: { matchId: string; onClose: () 
   const confirm = useConfirm()
   const [editing, setEditing] = useState(false)
   const [editEvent, setEditEvent] = useState<MatchEvent | null>(null)
+  const refreshAfterDelete = useRefreshAfterDelete()
+  const [deleting, setDeleting] = useState(false)
+
+  const deleteMatch = async () => {
+    const ok = await confirm({
+      title: 'Excluir esta partida?',
+      description: 'Ela sai do histórico, com placar, lances e estatísticas. O ranking é recalculado. Não dá para desfazer.',
+      confirmLabel: 'Excluir partida',
+      destructive: true,
+    })
+    if (!ok) return
+    setDeleting(true)
+    try {
+      await deleteMatches([matchId])
+      onClose()
+      await refreshAfterDelete([matchId])
+      toast.success('Partida excluída.')
+    } catch (err) {
+      toast.error(errorMessage(err))
+      setDeleting(false)
+    }
+  }
 
   const refresh = () =>
     Promise.all(['match', 'history', 'stats'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })))
@@ -182,6 +256,12 @@ function MatchDetailDialog({ matchId, onClose }: { matchId: string; onClose: () 
               </ol>
             )}
           </div>
+
+          {isAdmin && (
+            <Button variant="destructive-outline" className="self-start" onClick={deleteMatch} disabled={deleting}>
+              <Trash2 /> Excluir partida
+            </Button>
+          )}
         </div>
       )}
       {editEvent && data && (

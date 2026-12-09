@@ -171,7 +171,7 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
     if (!player) return
     const ok = await confirm({
       title: `Excluir ${player.name}?`,
-      description: 'Só é possível excluir quem ainda não jogou nenhuma partida. Para os demais, desmarque "Jogador ativo".',
+      description: 'Só é possível excluir quem não tem partidas no histórico. Para os demais, exclua antes essas partidas no Histórico ou desmarque "Jogador ativo".',
       confirmLabel: 'Excluir',
       destructive: true,
     })
