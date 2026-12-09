@@ -13,6 +13,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
   - Lista de chegada com reordenação.
   - Sorteio em 3 modos: ordem de chegada, nível técnico, ou ordem + nível técnico.
   - Cores dos times, ajuste manual e duração da partida escolhida na hora de começar (fica salva para as próximas).
+  - Jogadores por time escolhidos no sorteio ou nos times já montados: diminuir devolve os últimos a chegar para o início da fila; aumentar puxa os próximos da fila, o mais forte para o time mais fraco.
   - Apito de árbitro ao iniciar a partida.
   - Cronômetro sincronizado pelo servidor, tempos, pausa, aviso sonoro no fim do tempo.
   - Gol (com assistência), gol contra, cartões, substituição, jogador que saiu, desfazer o último lance (inclusive substituição).

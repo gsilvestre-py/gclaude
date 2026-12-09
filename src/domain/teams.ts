@@ -161,6 +161,48 @@ export function drawTeams<P extends RatedPlayer>(
   return { teamA: teams[0], teamB: teams[1], queue: [...teams.slice(2).flat(), ...leftover] }
 }
 
+/**
+ * Changes the size of teams already drawn without drawing them again.
+ *
+ * Shrinking: each team's latest arrivals leave and go back to the front of the line,
+ * in arrival order, so they play next. Growing: the next players in line come in, the
+ * stronger ones first, each to the team with fewer stars. If the line runs out, the
+ * teams stay short. `arrivalRank` orders the team players (lower = arrived earlier).
+ */
+export function resizeTeams<P extends RatedPlayer>(
+  teamA: readonly P[],
+  teamB: readonly P[],
+  line: readonly P[],
+  size: number,
+  arrivalRank: (player: P) => number,
+): Lineup<P> {
+  const a = [...teamA]
+  const b = [...teamB]
+  const back: P[] = []
+  for (const team of [a, b]) {
+    while (team.length > size) {
+      let latest = 0
+      team.forEach((p, i) => {
+        if (arrivalRank(p) > arrivalRank(team[latest])) latest = i
+      })
+      back.push(team.splice(latest, 1)[0])
+    }
+  }
+  back.sort((x, y) => arrivalRank(x) - arrivalRank(y))
+  const waiting = [...back, ...line]
+
+  const needed = Math.max(0, size - a.length) + Math.max(0, size - b.length)
+  const incoming = waiting.slice(0, needed)
+  // Stable sort: among equal stars, who arrived first is placed first.
+  for (const player of [...incoming].sort((x, y) => y.stars - x.stars)) {
+    const roomA = a.length < size
+    const roomB = b.length < size
+    const toA = roomA && (!roomB || sumRatings(a) <= sumRatings(b))
+    ;(toA ? a : b).push(player)
+  }
+  return { teamA: a, teamB: b, queue: waiting.slice(needed) }
+}
+
 /** Splits the waiting line into the upcoming teams of `size` players. */
 export function upcomingTeams<P extends RatedPlayer>(line: readonly P[], size: number): P[][] {
   const teams: P[][] = []

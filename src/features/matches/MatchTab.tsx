@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Flag, Minus, Pause, Play, Plus, Shuffle, SkipForward, Timer, Trophy, Undo2, XCircle } from 'lucide-react'
+import { Flag, Pause, Play, Shuffle, SkipForward, Timer, Trophy, Undo2, Users, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input, Select } from '@/components/ui/form'
 import { Badge, EmptyState } from '@/components/ui/misc'
+import { CountStepper, StepButton } from '@/components/ui/stepper'
 import { TeamName } from '@/components/ui/team-chip'
 import { eventMinute, formatClock, remainingSeconds } from '@/domain/clock'
 import { TEAM_COLORS, teamColor } from '@/domain/colors'
@@ -134,16 +135,15 @@ function ColorPicker({ match, actions, disabled }: { match: Match; actions: Acti
 const MIN_MINUTES = 1
 const MAX_MINUTES = 90
 
+const MAX_PLAYERS_PER_TEAM = 11
+
 /** Minutes field with − and + buttons, sized for thumbs. */
 function MinutesStepper({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const current = Number(value) || 0
   const step = (delta: number) => onChange(String(Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, current + delta))))
-  const round = 'flex size-11 items-center justify-center rounded-full border border-border text-muted-foreground transition hover:bg-muted disabled:opacity-40'
   return (
     <div className="flex items-center gap-2">
-      <button type="button" aria-label="Menos um minuto" className={round} disabled={disabled || current <= MIN_MINUTES} onClick={() => step(-1)}>
-        <Minus className="size-5" />
-      </button>
+      <StepButton direction={-1} label="Menos um minuto" disabled={disabled || current <= MIN_MINUTES} onClick={() => step(-1)} />
       <label className="flex items-baseline gap-1">
         <Input
           aria-label="Minutos"
@@ -158,9 +158,7 @@ function MinutesStepper({ value, onChange, disabled }: { value: string; onChange
         />
         <span className="text-sm font-semibold text-muted-foreground">min</span>
       </label>
-      <button type="button" aria-label="Mais um minuto" className={round} disabled={disabled || current >= MAX_MINUTES} onClick={() => step(1)}>
-        <Plus className="size-5" />
-      </button>
+      <StepButton direction={1} label="Mais um minuto" disabled={disabled || current >= MAX_MINUTES} onClick={() => step(1)} />
     </div>
   )
 }
@@ -175,6 +173,9 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
   const minutes = Number(minutesText)
   const minutesOk = Number.isInteger(minutes) && minutes >= MIN_MINUTES && minutes <= MAX_MINUTES
   const periods = match.number_of_periods
+  // The biggest size the teams can reach with who is here.
+  const reachable = Math.floor((state.teamA.length + state.teamB.length + state.line.length) / 2)
+  const maxSize = Math.max(n, Math.min(MAX_PLAYERS_PER_TEAM, reachable))
   const lineOptions = state.line.map((p) => ({ player: p, hint: `${p.place}º da fila` }))
 
   return (
@@ -196,21 +197,46 @@ function DraftView({ state, actions, isAdmin, onDraw, match }: { state: MatchSta
 
       {isAdmin && (
         <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4 sm:pt-5">
-            <div>
-              <p className="flex items-center gap-1.5 font-bold">
-                <Timer className="size-4 text-primary" />
-                {periods > 1 ? 'Duração de cada tempo' : 'Duração da partida'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {minutesOk
-                  ? periods > 1
-                    ? `${periods} tempos de ${minutes} min`
-                    : 'Fica salva para as próximas partidas'
-                  : `De ${MIN_MINUTES} a ${MAX_MINUTES} minutos`}
-              </p>
+          <CardContent className="flex flex-col divide-y divide-border pt-1 sm:pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="flex items-center gap-1.5 font-bold">
+                  <Users className="size-4 text-primary" />
+                  Jogadores por time
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {n >= maxSize && n < MAX_PLAYERS_PER_TEAM
+                    ? 'Para aumentar, falta gente na fila'
+                    : 'Os times são ajustados com a fila'}
+                </p>
+              </div>
+              <CountStepper
+                value={n}
+                onChange={actions.resizeDraft}
+                min={1}
+                max={maxSize}
+                label="Jogadores por time"
+                decreaseLabel="Um jogador a menos por time"
+                increaseLabel="Um jogador a mais por time"
+                disabled={actions.busy}
+              />
             </div>
-            <MinutesStepper value={minutesText} onChange={setMinutesText} disabled={actions.busy} />
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="flex items-center gap-1.5 font-bold">
+                  <Timer className="size-4 text-primary" />
+                  {periods > 1 ? 'Duração de cada tempo' : 'Duração da partida'}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {minutesOk
+                    ? periods > 1
+                      ? `${periods} tempos de ${minutes} min`
+                      : 'Fica salva para as próximas partidas'
+                    : `De ${MIN_MINUTES} a ${MAX_MINUTES} minutos`}
+                </p>
+              </div>
+              <MinutesStepper value={minutesText} onChange={setMinutesText} disabled={actions.busy} />
+            </div>
           </CardContent>
         </Card>
       )}

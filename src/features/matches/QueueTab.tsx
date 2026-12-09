@@ -30,7 +30,8 @@ export function QueueTab({
   const onPitch = [...state.teamA, ...state.teamB]
   const matchRunning = match && match.status !== 'draft'
   const drawPool = match?.status === 'draft' ? state.queueOrder.length : line.length
-  const canDraw = !matchRunning && drawPool >= 2 * n
+  // At least one player a team: the number per team can be lowered when drawing.
+  const canDraw = !matchRunning && drawPool >= 2
 
   const arrivalDialog = (
     <PickPlayerDialog
@@ -87,7 +88,7 @@ export function QueueTab({
               <Button variant="outline" onClick={() => setArrivalOpen(true)}>
                 <UserPlus /> Marcar chegada
               </Button>
-              <Button onClick={onDraw} disabled={!canDraw || actions.busy} title={canDraw ? undefined : `Precisa de ${2 * n} jogadores e nenhuma partida em andamento`}>
+              <Button onClick={onDraw} disabled={!canDraw || actions.busy} title={canDraw ? undefined : 'Precisa de pelo menos 2 jogadores e nenhuma partida em andamento'}>
                 <Shuffle /> Sortear times
               </Button>
             </div>
@@ -95,9 +96,9 @@ export function QueueTab({
         </CardContent>
       </Card>
 
-      {!canDraw && !matchRunning && isAdmin && (
+      {!matchRunning && isAdmin && drawPool < 2 * n && (
         <p className="text-sm text-muted-foreground">
-          {missingText(Math.max(0, 2 * n - drawPool))} para sortear dois times de {n}.
+          {missingText(2 * n - drawPool)} para sortear dois times de {n}. Ao sortear, dá para diminuir os times.
         </p>
       )}
 

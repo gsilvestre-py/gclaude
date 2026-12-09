@@ -10,7 +10,8 @@ import type { Leaving } from '@/domain/rotation'
 import type { DrawMode } from '@/domain/types'
 import type { Player } from '@/lib/db'
 import { StarRating } from '@/components/ui/stars'
-import { cn } from '@/lib/utils'
+import { CountStepper } from '@/components/ui/stepper'
+import { cn, missingText } from '@/lib/utils'
 
 export interface PickOption {
   player: Player
@@ -81,15 +82,53 @@ export function PickPlayerDialog({
   )
 }
 
-export function DrawModeDialog({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (mode: DrawMode) => void }) {
+/** How many players to a team, then how to draw them. `pool` is how many can play. */
+export function DrawModeDialog({
+  open,
+  onClose,
+  onPick,
+  size,
+  onSizeChange,
+  pool,
+}: {
+  open: boolean
+  onClose: () => void
+  onPick: (mode: DrawMode) => void
+  size: number
+  onSizeChange: (size: number) => void
+  pool: number
+}) {
+  const enough = pool >= 2 * size
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Modo de sorteio" description="Escolha como montar os times">
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Sortear times" description="Quantos jogam em cada time e como montar os times">
       <div className="flex flex-col gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3">
+          <div>
+            <p className="flex items-center gap-1.5 font-bold">
+              <Users className="size-4 text-primary" /> Jogadores por time
+            </p>
+            <p className={cn('text-sm', enough ? 'text-muted-foreground' : 'font-semibold text-destructive')}>
+              {enough
+                ? `${pool} na fila · fica salvo para as próximas`
+                : `${missingText(2 * size - pool)} para dois times de ${size}. Diminua ou espere chegar mais gente.`}
+            </p>
+          </div>
+          <CountStepper
+            value={size}
+            onChange={onSizeChange}
+            min={1}
+            max={11}
+            label="Jogadores por time"
+            decreaseLabel="Um jogador a menos por time"
+            increaseLabel="Um jogador a mais por time"
+          />
+        </div>
         {DRAW_MODES.map((mode) => (
           <button
             key={mode.value}
             onClick={() => onPick(mode.value)}
-            className="flex gap-3 rounded-xl border border-border p-3 text-left transition hover:border-primary hover:bg-primary-soft/50"
+            disabled={!enough}
+            className="flex gap-3 rounded-xl border border-border p-3 text-left transition hover:border-primary hover:bg-primary-soft/50 disabled:pointer-events-none disabled:opacity-50"
           >
             <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
               {mode.value === 'arrival' ? <Users className="size-5" /> : <Shuffle className="size-5" />}

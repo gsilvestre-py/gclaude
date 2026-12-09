@@ -14,11 +14,18 @@ import { useMatchState } from './useMatchState'
 type Tab = 'fila' | 'partida' | 'proximos'
 
 export function MatchesPage() {
-  const { isAdmin } = useCurrentGroup()
+  const { group, isAdmin } = useCurrentGroup()
   const state = useMatchState()
   const actions = useMatchActions(state)
   const [tab, setTab] = useState<Tab | null>(null)
   const [drawOpen, setDrawOpen] = useState(false)
+  const [drawSize, setDrawSize] = useState(group.players_per_team)
+  const openDraw = () => {
+    setDrawSize(group.players_per_team)
+    setDrawOpen(true)
+  }
+  // Everyone who can be drawn: with teams already drawn, they go back to the line first.
+  const drawPool = state.match?.status === 'draft' ? state.queueOrder.length : state.line.length
   const [rotationFor, setRotationFor] = useState<Match | null>(null)
 
   // Open on the match tab when a match is set up, otherwise on the arrival list.
@@ -49,14 +56,14 @@ export function MatchesPage() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="fila">
-          <QueueTab state={state} actions={actions} isAdmin={isAdmin} onDraw={() => setDrawOpen(true)} />
+          <QueueTab state={state} actions={actions} isAdmin={isAdmin} onDraw={openDraw} />
         </TabsContent>
         <TabsContent value="partida">
           <MatchTab
             state={state}
             actions={actions}
             isAdmin={isAdmin}
-            onDraw={() => setDrawOpen(true)}
+            onDraw={openDraw}
             rotationFor={rotationFor}
             setRotationFor={setRotationFor}
           />
@@ -69,9 +76,12 @@ export function MatchesPage() {
       <DrawModeDialog
         open={drawOpen}
         onClose={() => setDrawOpen(false)}
+        size={drawSize}
+        onSizeChange={setDrawSize}
+        pool={drawPool}
         onPick={async (mode) => {
           setDrawOpen(false)
-          if (await actions.draw(mode)) setTab('partida')
+          if (await actions.draw(mode, drawSize)) setTab('partida')
         }}
       />
     </>

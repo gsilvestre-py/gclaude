@@ -4,8 +4,9 @@ import { toast } from 'sonner'
 import { useConfirm } from '@/components/ui/confirm'
 import { teamColor } from '@/domain/colors'
 import { rotate, type Leaving } from '@/domain/rotation'
-import { drawTeams, DRAW_MODES } from '@/domain/teams'
+import { drawTeams, DRAW_MODES, resizeTeams } from '@/domain/teams'
 import type { DrawMode } from '@/domain/types'
+import { updateGroup } from '@/data/groups'
 import { keys } from '@/data/keys'
 import { fetchDayGames, fetchLineup, fetchMatch, removeFromQueue, updateMatch } from '@/data/matchday'
 import { useRefreshMatch } from '@/data/realtime'
@@ -59,6 +60,14 @@ export function useMatchActions(state: MatchState) {
   }
 
   const ids = (list: Player[]) => list.map((p) => p.id)
+  const names = (list: Player[]) => list.map((p) => p.name).join(', ')
+
+  /** Players per team is the group's setting: changing it here keeps it for the next matches. */
+  const savePlayersPerTeam = async (size: number) => {
+    if (size === group.players_per_team) return
+    await updateGroup(group.id, { players_per_team: size })
+    await queryClient.invalidateQueries({ queryKey: keys.group(group.id) })
+  }
 
   /** Rebuild the draft with new lineups (same colours and mode). */
   const resaveDraft = async (draft: Match, teamA: Player[], teamB: Player[]) =>
@@ -114,7 +123,8 @@ export function useMatchActions(state: MatchState) {
       return run(() => rpc.reorderQueue(day.id, order), 'Posições trocadas')
     },
 
-    draw: async (mode: DrawMode) => {
+    /** Draws two teams of `size` (the group's players per team unless given). */
+    draw: async (mode: DrawMode, size = n) => {
       if (!day) return false
       if (match && match.status !== 'draft') {
         toast.error('Finalize a partida atual antes de sortear novos times.')
@@ -132,19 +142,45 @@ export function useMatchActions(state: MatchState) {
       const line = match?.status === 'draft'
         ? state.queueOrder.map((id) => state.byId.get(id)).filter((p): p is Player => !!p)
         : state.line
-      if (line.length < 2 * n) {
-        toast.error(`São necessários pelo menos ${2 * n} jogadores na fila.`)
+      if (line.length < 2 * size) {
+        toast.error(`São necessários pelo menos ${2 * size} jogadores na fila.`)
         return false
       }
       const [colorA, colorB] = match ? [match.team_a_color, match.team_b_color] : savedColors()
-      const lineup = drawTeams(line, n, mode, Math.random)
+      const lineup = drawTeams(line, size, mode, Math.random)
       const title = DRAW_MODES.find((m) => m.value === mode)?.title
       const result = await run(async () => {
+        // The draft copies the group's players per team, so save it first.
+        await savePlayersPerTeam(size)
         await rpc.saveDraft({ dayId: day.id, teamA: ids(lineup.teamA), teamB: ids(lineup.teamB), colorA, colorB, mode })
         await rpc.reorderQueue(day.id, ids(lineup.queue))
         return true
       }, `Times sorteados (${title})`)
       return !!result
+    },
+
+    /**
+     * Changes the players per team of the drawn teams without drawing again: the
+     * latest arrivals go back to the front of the line, or the next in line come in.
+     */
+    resizeDraft: (size: number) => {
+      if (!match || !day || size === match.players_per_team) return
+      const rank = new Map(state.queueOrder.map((id, i) => [id, i]))
+      const next = resizeTeams(state.teamA, state.teamB, state.line, size, (p) => rank.get(p.id) ?? Number.MAX_SAFE_INTEGER)
+      const before = new Set(ids([...state.teamA, ...state.teamB]))
+      const after = new Set(ids([...next.teamA, ...next.teamB]))
+      const entered = [...next.teamA, ...next.teamB].filter((p) => !before.has(p.id))
+      const left = [...state.teamA, ...state.teamB].filter((p) => !after.has(p.id))
+      const detail = [
+        entered.length ? `Entraram: ${names(entered)}.` : '',
+        left.length ? `Voltaram para o início da fila: ${names(left)}.` : '',
+      ].filter(Boolean).join(' ')
+      return run(async () => {
+        await savePlayersPerTeam(size)
+        await resaveDraft(match, next.teamA, next.teamB)
+        await rpc.reorderQueue(day.id, ids(next.queue))
+        toast.success(`Times de ${size}`, { description: detail || undefined })
+      })
     },
 
     setColors: async (colorA: string, colorB: string) => {

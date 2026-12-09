@@ -92,7 +92,7 @@ export function SettingsPage() {
               <CardDescription>Valem para as próximas partidas montadas</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="Jogadores por time" htmlFor="s-ppt" hint="Contando o goleiro, de 1 a 11">
+              <Field label="Jogadores por time" htmlFor="s-ppt" hint="Contando o goleiro, de 1 a 11. Também dá para mudar ao sortear e antes de iniciar a partida.">
                 <Input id="s-ppt" type="number" inputMode="numeric" min={1} max={11} value={form.players_per_team} onChange={(e) => set('players_per_team', num(e.target.value, 1, 11))} />
               </Field>
               <Field label="Número de tempos" htmlFor="s-periods" hint="1 para jogo corrido, 2 para dois tempos com intervalo. A duração é escolhida ao iniciar cada partida.">

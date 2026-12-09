@@ -37,8 +37,31 @@ export async function savePlayer(groupId: string, input: PlayerInput, id?: strin
 
 export async function deletePlayer(player: Player) {
   const { error } = await supabase.from('players').delete().eq('id', player.id)
-  if (error) throw error
+  if (error) {
+    // Blocked by a lineup: say so if it is today's teams rather than the history.
+    if (error.code === '23503' && (await isInCurrentMatch(player.id))) {
+      throw {
+        code: 'P0001',
+        message: `${player.name} está nos times montados ou em campo agora. Desfaça os times (ou encerre a partida) e tente de novo.`,
+      }
+    }
+    throw error
+  }
   if (player.photo_path) await supabase.storage.from(PHOTO_BUCKET).remove([player.photo_path])
+}
+
+/** Whether the player is in a match that is drawn but not started, or under way. */
+async function isInCurrentMatch(playerId: string): Promise<boolean> {
+  const { data: rows } = await supabase.from('match_players').select('match_id').eq('player_id', playerId)
+  const matchIds = (rows ?? []).map((r: { match_id: string }) => r.match_id)
+  if (matchIds.length === 0) return false
+  const { data } = await supabase
+    .from('matches')
+    .select('id')
+    .in('id', matchIds)
+    .in('status', ['draft', 'in_progress', 'paused'])
+    .limit(1)
+  return (data ?? []).length > 0
 }
 
 const MAX_BYTES = 5 * 1024 * 1024
