@@ -239,7 +239,7 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
           <Input id="player-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Nome ou apelido" />
         </Field>
 
-        <Field label="Nível" hint="De 0 a 5 estrelas. É o que equilibra os times no sorteio. Toque de novo na última estrela para tirar uma.">
+        <Field label="Nível" hint="De 0 a 5, de meia em meia. É o que equilibra os times no sorteio. Toque na metade esquerda de uma estrela para meia, ou use − e +.">
           <StarPicker value={stars} onChange={setStars} disabled={readOnly || busy} />
         </Field>
 

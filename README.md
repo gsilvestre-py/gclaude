@@ -8,7 +8,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 
 - **Contas**: login com nome de usuário e senha, sem e-mail.
 - **Grupos**: cada pelada é um grupo. Quem cria é administrador; só administradores alteram dados.
-- **Peladeiros**: foto, nível de 0 a 5 estrelas (usado para equilibrar os times), até 3 posições, camisa, pé preferido, ativo/inativo.
+- **Peladeiros**: foto, nível de 0 a 5 estrelas, de meia em meia (usado para equilibrar os times), até 3 posições, camisa, pé preferido, ativo/inativo.
 - **Partidas**
   - Lista de chegada com reordenação.
   - Sorteio em 3 modos: ordem de chegada, nível técnico, ou ordem + nível técnico.
@@ -23,7 +23,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 
 ## Correções em relação ao app antigo
 
-- Nível do jogador simplificado: só estrelas de 0 a 5, sem ficha de atributos.
+- Nível do jogador simplificado: só estrelas de 0 a 5 (de meia em meia), sem ficha de atributos.
 - Quem entra como substituto recebe vitória/empate/derrota e seus gols contam no ranking.
 - Fila, times e partida ficam no banco, não no navegador: sincronizam entre celulares e não se misturam entre grupos.
 - Cancelar uma partida não deixa partida "em andamento" perdida no banco.
@@ -39,6 +39,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 2. No painel, abra **SQL Editor** e rode, **um de cada vez e na ordem**, os arquivos da pasta `supabase/migrations`:
    1. `20261209120000_initial_schema.sql`
    2. `20261209150000_star_rating.sql`
+   3. `20261209160000_half_stars.sql`
    - Ou, com a [CLI do Supabase](https://supabase.com/docs/guides/cli): `supabase link --project-ref <ref>` e `supabase db push`.
    - Para conferir, rode `supabase/verificar_instalacao.sql`: a resposta deve ser "OK: o banco está completo", ou diz qual script falta. Cada script roda uma vez só; rodar de novo dá erro de "already exists".
 3. Em **Authentication → Sign In / Providers → Email**, **desligue "Confirm email"** e salve. O login é por nome de usuário, sem e-mail, então não há como confirmar (veja "Contas" abaixo).

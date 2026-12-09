@@ -10,7 +10,8 @@ export function usePlayers(groupId: string) {
     queryFn: async (): Promise<Player[]> => {
       const { data, error } = await supabase.from('players').select('*').eq('group_id', groupId).order('name')
       if (error) throw error
-      return data as Player[]
+      // numeric columns can arrive as strings depending on the client; keep them numbers.
+      return (data as Player[]).map((p) => ({ ...p, stars: Number(p.stars) }))
     },
   })
 }

@@ -55,10 +55,23 @@ do $$ begin
   assert (select stars from public.players where name = 'P1') = 4, 'stars stored';
   assert (select stars from public.players where name = 'P3') = 3, 'stars stored';
   begin
-    insert into public.players (group_id, name, stars) values ((select v from ctx where k = 'group'), 'Too many', 6);
+    insert into public.players (group_id, name, stars) values ((select v from ctx where k = 'group'), 'Too many', 5.5);
     assert false, 'more than 5 stars should fail';
   exception when check_violation then null;
   end;
+  begin
+    insert into public.players (group_id, name, stars) values ((select v from ctx where k = 'group'), 'Not a half', 3.3);
+    assert false, 'stars must be whole or half';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- Half stars are kept as typed; P8 is rated 3.5 for the rest of the scenario.
+update public.players set stars = 3.5 where name = 'P8';
+do $$ begin
+  assert (select stars from public.players where name = 'P8') = 3.5, 'half star stored';
+  assert (select column_default from information_schema.columns
+          where table_schema = 'public' and table_name = 'players' and column_name = 'stars') like '3%', 'default 3 stars';
 end $$;
 
 insert into ctx select 'p' || substr(name, 2), id from public.players;
