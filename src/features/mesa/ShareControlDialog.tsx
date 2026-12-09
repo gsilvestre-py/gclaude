@@ -7,20 +7,34 @@ import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm'
 import { Dialog } from '@/components/ui/dialog'
 import { Badge, Spinner } from '@/components/ui/misc'
+import { keys } from '@/data/keys'
 import { mesaUrl, useAnonymousSignInsEnabled, useDayGuests, useMatchLink } from '@/data/links'
 import { rpc } from '@/data/rpc'
 import type { MatchDay, MatchDayGuest } from '@/lib/db'
-import { cn, errorMessage, plural } from '@/lib/utils'
+import { cn, errorMessage, localDateISO, plural } from '@/lib/utils'
 
 /**
  * Admin dialog of the link da mesa: create the day's link, share it (QR code, WhatsApp,
  * copy), see which phones joined and remove one, cancel or renew the link.
  */
-export function ShareControlDialog({ open, onClose, day, groupName }: { open: boolean; onClose: () => void; day: MatchDay; groupName: string }) {
+export function ShareControlDialog({
+  open,
+  onClose,
+  day,
+  groupId,
+  groupName,
+}: {
+  open: boolean
+  onClose: () => void
+  /** The open match day, or null when nobody arrived yet: creating the link opens it. */
+  day: MatchDay | null
+  groupId: string
+  groupName: string
+}) {
   const queryClient = useQueryClient()
   const confirm = useConfirm()
-  const link = useMatchLink(day.id)
-  const guests = useDayGuests(day.id)
+  const link = useMatchLink(day?.id)
+  const guests = useDayGuests(day?.id)
   const anonymous = useAnonymousSignInsEnabled()
   const [busy, setBusy] = useState(false)
 
@@ -46,7 +60,16 @@ export function ShareControlDialog({ open, onClose, day, groupName }: { open: bo
     }
   }
 
-  const create = () => run(() => rpc.createMatchLink(day.id), 'Link criado. Mande para quem vai ajudar na mesa.')
+  const create = () =>
+    run(async () => {
+      let dayId = day?.id
+      if (!dayId) {
+        // No pelada open today yet: open it, as marking the first arrival would.
+        dayId = (await rpc.openMatchDay(groupId, localDateISO())).id
+        await queryClient.invalidateQueries({ queryKey: keys.openDay(groupId) })
+      }
+      await rpc.createMatchLink(dayId)
+    }, 'Link criado. Mande para quem vai ajudar na mesa.')
 
   const renew = async () => {
     const ok = await confirm({
@@ -64,10 +87,11 @@ export function ShareControlDialog({ open, onClose, day, groupName }: { open: bo
       confirmLabel: 'Cancelar link',
       destructive: true,
     })
-    if (ok) await run(() => rpc.revokeMatchLink(day.id), 'Link cancelado')
+    if (ok && day) await run(() => rpc.revokeMatchLink(day.id), 'Link cancelado')
   }
 
   const setBlocked = async (guest: MatchDayGuest, blocked: boolean) => {
+    if (!day) return
     if (blocked) {
       const ok = await confirm({
         title: `Tirar ${guest.display_name} da mesa?`,
@@ -123,7 +147,7 @@ export function ShareControlDialog({ open, onClose, day, groupName }: { open: bo
             </Button>
           </>
         ) : (
-          <Button onClick={create} disabled={busy || link.isLoading}>
+          <Button onClick={create} disabled={busy || (!!day && link.isLoading)}>
             {expired ? 'Gerar link novo' : 'Criar link'}
           </Button>
         )
@@ -140,7 +164,7 @@ export function ShareControlDialog({ open, onClose, day, groupName }: { open: bo
           </div>
         )}
 
-        {link.isLoading ? (
+        {day && link.isLoading ? (
           <div className="flex justify-center py-6">
             <Spinner />
           </div>

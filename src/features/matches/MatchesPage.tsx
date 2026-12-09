@@ -50,8 +50,7 @@ export function MatchesPage() {
         title="Partidas"
         description="Fila de chegada, sorteio e jogo ao vivo"
         actions={
-          isAdmin &&
-          state.day && (
+          isAdmin && (
             <Button variant="outline" onClick={() => setShareOpen(true)}>
               <QrCode /> Compartilhar controle
             </Button>
@@ -89,9 +88,9 @@ export function MatchesPage() {
         </TabsContent>
       </Tabs>
 
-      {shareOpen && state.day && (
+      {shareOpen && (
         <Suspense fallback={null}>
-          <ShareControlDialog open onClose={() => setShareOpen(false)} day={state.day} groupName={group.name} />
+          <ShareControlDialog open onClose={() => setShareOpen(false)} day={state.day} groupId={group.id} groupName={group.name} />
         </Suspense>
       )}
 
