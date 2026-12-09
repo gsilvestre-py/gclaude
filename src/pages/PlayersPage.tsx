@@ -1,27 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Camera, Plus, Search, Star, UserPlus, Users, X } from 'lucide-react'
+import { Camera, Plus, Search, UserPlus, Users, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm'
 import { Dialog } from '@/components/ui/dialog'
-import { Field, Input, Select, Slider, Switch } from '@/components/ui/form'
+import { Field, Input, Select, Switch } from '@/components/ui/form'
 import { Avatar, Badge, EmptyState, PageHeader, PageLoader } from '@/components/ui/misc'
-import {
-  GOALKEEPER_ATTRIBUTES,
-  OUTFIELD_ATTRIBUTES,
-  POSITIONS,
-  computeRating,
-  isGoalkeeper,
-  starsFor,
-  type Attributes,
-} from '@/domain/rating'
+import { StarPicker, StarRating } from '@/components/ui/stars'
+import { DEFAULT_STARS, POSITIONS } from '@/domain/rating'
 import { useCurrentGroup } from '@/data/group-context'
 import { keys } from '@/data/keys'
 import { deletePlayer, removePhoto, savePlayer, uploadPlayerPhoto, usePlayers } from '@/data/players'
 import type { Foot, Player, PlayerInput } from '@/lib/db'
 import { photoUrl } from '@/lib/supabase'
-import { cn, errorMessage, formatRating, initials, plural } from '@/lib/utils'
+import { cn, errorMessage, initials, plural } from '@/lib/utils'
 
 export function PlayersPage() {
   const { group, isAdmin } = useCurrentGroup()
@@ -59,7 +52,7 @@ export function PlayersPage() {
         <EmptyState
           icon={<Users />}
           title="Nenhum peladeiro cadastrado"
-          description="Comece adicionando os jogadores do seu grupo. A nota de cada um é usada para equilibrar os times."
+          description="Comece adicionando os jogadores do seu grupo. As estrelas de cada um são usadas para equilibrar os times."
           action={
             isAdmin && (
               <Button onClick={() => setEditing('new')}>
@@ -98,15 +91,12 @@ export function PlayersPage() {
                     <span className="truncate font-bold">{p.name}</span>
                     {p.shirt_number != null && <span className="text-xs font-semibold text-muted-foreground">#{p.shirt_number}</span>}
                   </div>
-                  <Stars rating={p.rating} />
+                  <StarRating value={p.stars} />
                   <p className="truncate text-xs text-muted-foreground">
                     {p.positions.length ? p.positions.join(', ') : 'Sem posição'}
                   </p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
-                  <Badge variant="primary" className="text-sm">{formatRating(p.rating)}</Badge>
-                  {!p.is_active && <Badge variant="outline">Inativo</Badge>}
-                </div>
+                {!p.is_active && <Badge variant="outline">Inativo</Badge>}
               </button>
             ))}
           </div>
@@ -125,22 +115,6 @@ export function PlayersPage() {
   )
 }
 
-function Stars({ rating }: { rating: number }) {
-  const filled = starsFor(rating)
-  return (
-    <span className="flex gap-0.5" aria-label={`Nota ${formatRating(rating)}`}>
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} className={cn('size-3.5', i < filled ? 'fill-accent text-accent' : 'text-border')} />
-      ))}
-    </span>
-  )
-}
-
-const DEFAULT_ATTRS: Attributes = {
-  pace: 5, shooting: 5, passing: 5, dribbling: 5, defending: 5, physical: 5,
-  reach: 5, distribution: 5, positioning: 5, reflexes: 5, elasticity: 5,
-}
-
 function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; readOnly: boolean; onClose: () => void }) {
   const { group } = useCurrentGroup()
   const queryClient = useQueryClient()
@@ -148,12 +122,7 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
   const fileInput = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(player?.name ?? '')
   const [positions, setPositions] = useState<string[]>(player?.positions ?? [])
-  // Every attribute is loaded from the player, goalkeeper ones included.
-  const [attrs, setAttrs] = useState<Attributes>(() =>
-    player
-      ? (Object.fromEntries(Object.keys(DEFAULT_ATTRS).map((k) => [k, player[k as keyof Attributes]])) as Attributes)
-      : DEFAULT_ATTRS,
-  )
+  const [stars, setStars] = useState(player?.stars ?? DEFAULT_STARS)
   const [shirt, setShirt] = useState(player?.shirt_number?.toString() ?? '')
   const [foot, setFoot] = useState<Foot>(player?.preferred_foot ?? 'right')
   const [active, setActive] = useState(player?.is_active ?? true)
@@ -168,10 +137,6 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
     return () => URL.revokeObjectURL(url)
   }, [photoFile])
 
-  const gk = isGoalkeeper(positions)
-  const attributeList = gk ? GOALKEEPER_ATTRIBUTES : OUTFIELD_ATTRIBUTES
-  const rating = computeRating(positions, attrs)
-
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.players(group.id) })
 
   const save = async () => {
@@ -184,7 +149,7 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
         preferred_foot: foot,
         is_active: active,
         photo_path: player?.photo_path ?? null,
-        ...attrs,
+        stars,
       }
       const id = await savePlayer(group.id, input, player?.id)
       if (photoFile) {
@@ -274,7 +239,11 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
           <Input id="player-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Nome ou apelido" />
         </Field>
 
-        <Field label="Posições (até 3)" hint={gk ? 'Goleiro: a nota usa os atributos de goleiro.' : undefined}>
+        <Field label="Nível" hint="De 0 a 5 estrelas. É o que equilibra os times no sorteio. Toque de novo na última estrela para tirar uma.">
+          <StarPicker value={stars} onChange={setStars} disabled={readOnly || busy} />
+        </Field>
+
+        <Field label="Posições (até 3)">
           {positions.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {positions.map((pos) => (
@@ -300,29 +269,6 @@ function PlayerDialog({ player, readOnly, onClose }: { player: Player | null; re
             </Select>
           )}
         </Field>
-
-        <div className="rounded-xl border border-border p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-sm font-semibold">{gk ? 'Atributos de goleiro' : 'Atributos'}</span>
-            <span className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-muted-foreground">Nota geral</span>
-              <span className="rounded-lg bg-primary px-2 py-0.5 text-lg font-extrabold text-primary-foreground tabular">{formatRating(rating)}</span>
-            </span>
-          </div>
-          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {attributeList.map((a) => (
-              <div key={a.key}>
-                <div className="mb-1 flex items-center justify-between text-sm">
-                  <label htmlFor={`attr-${a.key}`} className="font-medium">
-                    {a.emoji} {a.label}
-                  </label>
-                  <span className="font-bold tabular">{attrs[a.key]}</span>
-                </div>
-                <Slider id={`attr-${a.key}`} label={a.label} value={attrs[a.key]} onChange={(v) => setAttrs({ ...attrs, [a.key]: v })} />
-              </div>
-            ))}
-          </div>
-        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Número da camisa" htmlFor="shirt">

@@ -5,7 +5,8 @@ import { Avatar } from '@/components/ui/misc'
 import { teamColor } from '@/domain/colors'
 import { averageRating } from '@/domain/math'
 import type { MatchEvent, Player } from '@/lib/db'
-import { cn, formatRating } from '@/lib/utils'
+import { StarValue } from '@/components/ui/stars'
+import { cn } from '@/lib/utils'
 
 const EVENT_ICON: Partial<Record<MatchEvent['type'], string>> = {
   goal: '⚽',
@@ -62,7 +63,7 @@ export function TeamCard({
         <div>
           <p className="text-lg font-extrabold">Time {c.label}</p>
           <p className="text-xs font-semibold opacity-80">
-            Média {formatRating(averageRating(players))} · {players.length}/{size}
+            Média <StarValue value={averageRating(players)} /> · {players.length}/{size}
           </p>
         </div>
         {headerExtra}
@@ -81,7 +82,7 @@ export function TeamCard({
                 <span className="block truncate font-semibold">{p.name}</span>
                 <PlayerEventIcons playerId={p.id} events={events} />
               </span>
-              <span className="text-xs font-semibold text-muted-foreground tabular">{formatRating(p.rating)}</span>
+              <StarValue value={p.stars} className="text-xs font-semibold text-muted-foreground" />
             </button>
           </li>
         ))}

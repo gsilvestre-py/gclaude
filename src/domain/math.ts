@@ -1,7 +1,7 @@
 import type { RatedPlayer, Rng } from './types'
 
 export function sumRatings(players: readonly RatedPlayer[]): number {
-  return players.reduce((total, p) => total + p.rating, 0)
+  return players.reduce((total, p) => total + p.stars, 0)
 }
 
 export function averageRating(players: readonly RatedPlayer[]): number {

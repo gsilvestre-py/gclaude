@@ -10,7 +10,7 @@ export function usePlayers(groupId: string) {
     queryFn: async (): Promise<Player[]> => {
       const { data, error } = await supabase.from('players').select('*').eq('group_id', groupId).order('name')
       if (error) throw error
-      return (data as Player[]).map((p) => ({ ...p, rating: Number(p.rating) }))
+      return data as Player[]
     },
   })
 }

@@ -4,7 +4,7 @@ import { balanceIntoTeams, balancedSplit, drawTeams, upcomingTeams } from './tea
 import type { RatedPlayer } from './types'
 
 const players = (ratings: number[]): RatedPlayer[] =>
-  ratings.map((rating, i) => ({ id: `p${i + 1}`, name: `P${i + 1}`, rating }))
+  ratings.map((stars, i) => ({ id: `p${i + 1}`, name: `P${i + 1}`, stars }))
 
 const ids = (list: RatedPlayer[]) => list.map((p) => p.id)
 

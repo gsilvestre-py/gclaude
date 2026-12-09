@@ -45,15 +45,20 @@ do $$ begin
 end $$;
 
 -- Eight players: two teams of three plus two in the line. P1 is a goalkeeper.
-insert into public.players (group_id, name, positions, reach, distribution, positioning, reflexes, elasticity, physical, pace)
-select (select v from ctx where k = 'group'), 'P1', array['Goleiro'], 9, 8, 8, 9, 9, 7, 1;
-insert into public.players (group_id, name, pace, shooting, passing, dribbling, defending, physical)
-select (select v from ctx where k = 'group'), 'P' || i, i, i, i, i, i, i
+insert into public.players (group_id, name, positions, stars)
+select (select v from ctx where k = 'group'), 'P1', array['Goleiro'], 4;
+insert into public.players (group_id, name, stars)
+select (select v from ctx where k = 'group'), 'P' || i, i % 6
 from generate_series(2, 8) as i;
 
 do $$ begin
-  assert (select rating from public.players where name = 'P1') = 8.3, 'goalkeeper rating uses GK attributes';
-  assert (select rating from public.players where name = 'P5') = 5.0, 'outfield rating';
+  assert (select stars from public.players where name = 'P1') = 4, 'stars stored';
+  assert (select stars from public.players where name = 'P3') = 3, 'stars stored';
+  begin
+    insert into public.players (group_id, name, stars) values ((select v from ctx where k = 'group'), 'Too many', 6);
+    assert false, 'more than 5 stars should fail';
+  exception when check_violation then null;
+  end;
 end $$;
 
 insert into ctx select 'p' || substr(name, 2), id from public.players;

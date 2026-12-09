@@ -12,12 +12,12 @@ export const DRAW_MODES: { value: DrawMode; title: string; description: string }
     value: 'technical',
     title: 'Apenas Nível Técnico',
     description:
-      'Divide todos os presentes em times equilibrados pela nota. Só quem chegou por último e não completa um time fica para depois.',
+      'Divide todos os presentes em times equilibrados pelas estrelas. Só quem chegou por último e não completa um time fica para depois.',
   },
   {
     value: 'arrival',
     title: 'Apenas Ordem de Chegada',
-    description: 'Os primeiros formam o primeiro time, os seguintes o segundo. A nota não é usada.',
+    description: 'Os primeiros formam o primeiro time, os seguintes o segundo. As estrelas não são usadas.',
   },
 ]
 
@@ -32,7 +32,7 @@ export function balancedSplit<P extends RatedPlayer>(players: readonly P[], rng:
   const n = total / 2
   if (n === 0) return [[], []]
 
-  const ratings = players.map((p) => p.rating)
+  const ratings = players.map((p) => p.stars)
   const totalSum = ratings.reduce((a, b) => a + b, 0)
   // Near-best tolerance: 0.1 of average rating per team.
   const tolerance = 0.1 * n + 1e-9
@@ -88,7 +88,7 @@ export function balanceIntoTeams<P extends RatedPlayer>(
   }
   if (teamCount === 2) return balancedSplit(players, rng)
 
-  const sorted = shuffle(players, rng).sort((x, y) => y.rating - x.rating)
+  const sorted = shuffle(players, rng).sort((x, y) => y.stars - x.stars)
   const teams: P[][] = Array.from({ length: teamCount }, () => [])
   sorted.forEach((player, i) => {
     const round = Math.floor(i / teamCount)
@@ -108,7 +108,7 @@ export function balanceIntoTeams<P extends RatedPlayer>(
       for (let t2 = t1 + 1; t2 < teamCount; t2++) {
         for (let i = 0; i < teamSize; i++) {
           for (let j = 0; j < teamSize; j++) {
-            const delta = teams[t2][j].rating - teams[t1][i].rating
+            const delta = teams[t2][j].stars - teams[t1][i].stars
             if (delta === 0) continue
             const before = spread()
             sums[t1] += delta

@@ -5,7 +5,8 @@ import { ChevronDown, ChevronUp, DoorClosed, ListOrdered, Shuffle, UserPlus, X }
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Avatar, Badge, EmptyState } from '@/components/ui/misc'
-import { capitalizeFirst, formatRating, missingText } from '@/lib/utils'
+import { StarRating } from '@/components/ui/stars'
+import { capitalizeFirst, missingText, plural } from '@/lib/utils'
 import { PickPlayerDialog } from './dialogs'
 import type { useMatchActions } from './useMatchActions'
 import type { MatchState } from './useMatchState'
@@ -129,9 +130,9 @@ export function QueueTab({
                   <Avatar name={p.name} path={p.photo_path} className="size-9" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{p.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      Nota {formatRating(p.rating)}
-                      {games > 0 && ` · ${games} ${games === 1 ? 'jogo' : 'jogos'} hoje`}
+                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <StarRating value={p.stars} />
+                      {games > 0 && <span>· {plural(games, 'jogo')} hoje</span>}
                     </span>
                   </span>
                   {isAdmin && (

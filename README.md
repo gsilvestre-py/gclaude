@@ -8,7 +8,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 
 - **Contas**: login com nome de usuário e senha, sem e-mail.
 - **Grupos**: cada pelada é um grupo. Quem cria é administrador; só administradores alteram dados.
-- **Peladeiros**: foto, até 3 posições, atributos de 1 a 10 (jogador de linha ou goleiro), camisa, pé preferido, ativo/inativo. A nota é calculada a partir dos atributos.
+- **Peladeiros**: foto, nível de 0 a 5 estrelas (usado para equilibrar os times), até 3 posições, camisa, pé preferido, ativo/inativo.
 - **Partidas**
   - Lista de chegada com reordenação.
   - Sorteio em 3 modos: ordem de chegada, nível técnico, ou ordem + nível técnico.
@@ -23,7 +23,7 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 
 ## Correções em relação ao app antigo
 
-- Editar um goleiro não apaga mais os atributos de goleiro.
+- Nível do jogador simplificado: só estrelas de 0 a 5, sem ficha de atributos.
 - Quem entra como substituto recebe vitória/empate/derrota e seus gols contam no ranking.
 - Fila, times e partida ficam no banco, não no navegador: sincronizam entre celulares e não se misturam entre grupos.
 - Cancelar uma partida não deixa partida "em andamento" perdida no banco.
@@ -36,9 +36,11 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 ### 1. Criar o projeto no Supabase
 
 1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
-2. No painel, abra **SQL Editor**, cole o conteúdo de `supabase/migrations/20261209120000_initial_schema.sql` e execute.
+2. No painel, abra **SQL Editor** e rode, **um de cada vez e na ordem**, os arquivos da pasta `supabase/migrations`:
+   1. `20261209120000_initial_schema.sql`
+   2. `20261209150000_star_rating.sql`
    - Ou, com a [CLI do Supabase](https://supabase.com/docs/guides/cli): `supabase link --project-ref <ref>` e `supabase db push`.
-   - Para conferir se a instalação ficou completa, rode `supabase/verificar_instalacao.sql`: a resposta deve ser "OK: o banco está completo". Rode o script do banco uma vez só; uma segunda vez dá o erro `relation "profiles" already exists`.
+   - Para conferir, rode `supabase/verificar_instalacao.sql`: a resposta deve ser "OK: o banco está completo", ou diz qual script falta. Cada script roda uma vez só; rodar de novo dá erro de "already exists".
 3. Em **Authentication → Sign In / Providers → Email**, **desligue "Confirm email"** e salve. O login é por nome de usuário, sem e-mail, então não há como confirmar (veja "Contas" abaixo).
 4. Em **Authentication → URL Configuration**, coloque o endereço onde o app vai rodar (ex.: `https://seu-app.vercel.app`).
 
@@ -91,7 +93,7 @@ where email = 'joao.silva@pelada.invalid';
 ## Testes
 
 ```bash
-npm test             # regras de sorteio, rodízio, estatísticas, relógio e nota
+npm test             # regras de sorteio, rodízio, estatísticas, relógio e estrelas
 npm run typecheck
 npm run lint
 ```
@@ -107,7 +109,7 @@ PGHOST=... PGPORT=... supabase/tests/run_local.sh
 ```
 supabase/migrations/   esquema do banco, regras de acesso (RLS), funções e storage
 supabase/tests/        teste de cenário do banco
-src/domain/            regras puras (sorteio, rodízio, estatísticas, relógio, nota) com testes
+src/domain/            regras puras (sorteio, rodízio, estatísticas, relógio, estrelas) com testes
 src/data/              acesso ao Supabase (consultas, funções, tempo real)
 src/features/matches/  tela de partidas (chegada, sorteio, jogo ao vivo, próximos)
 src/pages/             demais telas

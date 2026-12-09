@@ -51,9 +51,6 @@ export function initials(name: string): string {
   )
 }
 
-export function formatRating(rating: number): string {
-  return rating.toFixed(1).replace('.', ',')
-}
 
 /** Today's date in the device's time zone, as YYYY-MM-DD. */
 export function localDateISO(date = new Date()): string {

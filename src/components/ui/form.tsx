@@ -57,19 +57,3 @@ export function Switch({ checked, onCheckedChange, id, disabled }: { checked: bo
     </button>
   )
 }
-
-export function Slider({ value, onChange, min = 1, max = 10, id, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; id?: string; label: string }) {
-  return (
-    <input
-      id={id}
-      type="range"
-      min={min}
-      max={max}
-      step={1}
-      value={value}
-      aria-label={label}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="h-2 w-full cursor-pointer accent-[hsl(147_82%_28%)]"
-    />
-  )
-}

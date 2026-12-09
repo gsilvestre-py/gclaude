@@ -9,7 +9,8 @@ import { DRAW_MODES } from '@/domain/teams'
 import type { Leaving } from '@/domain/rotation'
 import type { DrawMode } from '@/domain/types'
 import type { Player } from '@/lib/db'
-import { cn, formatRating } from '@/lib/utils'
+import { StarRating } from '@/components/ui/stars'
+import { cn } from '@/lib/utils'
 
 export interface PickOption {
   player: Player
@@ -70,7 +71,7 @@ export function PickPlayerDialog({
                   <span className="block truncate font-semibold">{player.name}</span>
                   {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
                 </span>
-                <Badge variant="primary">{formatRating(player.rating)}</Badge>
+                <StarRating value={player.stars} />
               </button>
             </li>
           ))}

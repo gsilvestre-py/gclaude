@@ -3,7 +3,7 @@ import { seededRng } from './math'
 import { rotate, suggestLeaving } from './rotation'
 import type { RatedPlayer } from './types'
 
-const p = (id: string, rating = 5): RatedPlayer => ({ id, name: id.toUpperCase(), rating })
+const p = (id: string, stars = 5): RatedPlayer => ({ id, name: id.toUpperCase(), stars })
 const ids = (list: RatedPlayer[]) => list.map((x) => x.id)
 
 const teamA = [p('a1', 6), p('a2', 5), p('a3', 4)]

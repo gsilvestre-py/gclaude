@@ -3,7 +3,8 @@ import { AlertTriangle, Users } from 'lucide-react'
 import { Badge, EmptyState } from '@/components/ui/misc'
 import { averageRating } from '@/domain/math'
 import { upcomingTeams } from '@/domain/teams'
-import { formatRating, missingText } from '@/lib/utils'
+import { StarValue } from '@/components/ui/stars'
+import { missingText } from '@/lib/utils'
 import { PickPlayerDialog } from './dialogs'
 import type { useMatchActions } from './useMatchActions'
 import type { LinePlayer, MatchState } from './useMatchState'
@@ -33,7 +34,7 @@ export function UpcomingTab({ state, actions, isAdmin }: { state: MatchState; ac
                 {teamLabel(index)}
                 {incomplete && <span className="text-muted-foreground"> (incompleto)</span>}
               </h3>
-              <Badge variant="primary">Média {formatRating(averageRating(block))}</Badge>
+              <Badge variant="primary">Média <StarValue value={averageRating(block)} /></Badge>
             </div>
             {incomplete && index === 0 && (
               <p className="mb-3 flex items-start gap-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
@@ -51,7 +52,7 @@ export function UpcomingTab({ state, actions, isAdmin }: { state: MatchState; ac
                 >
                   <span className="flex size-6 items-center justify-center rounded-full bg-secondary text-[11px] text-white tabular">{p.place}</span>
                   {p.name}
-                  <span className="text-xs font-normal text-muted-foreground">{formatRating(p.rating)}</span>
+                  <StarValue value={p.stars} className="text-xs font-normal text-muted-foreground" />
                 </button>
               ))}
             </div>

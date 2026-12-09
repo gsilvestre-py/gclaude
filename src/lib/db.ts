@@ -36,22 +36,12 @@ export interface Player {
   preferred_foot: Foot
   is_active: boolean
   photo_path: string | null
-  pace: number
-  shooting: number
-  passing: number
-  dribbling: number
-  defending: number
-  physical: number
-  reach: number
-  distribution: number
-  positioning: number
-  reflexes: number
-  elasticity: number
-  rating: number
+  /** Level from 0 to 5 stars, used to balance the teams. */
+  stars: number
   created_at: string
 }
 
-export type PlayerInput = Omit<Player, 'id' | 'group_id' | 'rating' | 'created_at'>
+export type PlayerInput = Omit<Player, 'id' | 'group_id' | 'created_at'>
 
 export interface MatchDay {
   id: string

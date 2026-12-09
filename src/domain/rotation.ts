@@ -38,7 +38,7 @@ function pickToComplete<P extends RatedPlayer>(
   const ordered = [...leaving].sort(
     (x, y) =>
       games(gamesToday, x) - games(gamesToday, y) ||
-      Math.abs(x.rating - targetRating) - Math.abs(y.rating - targetRating),
+      Math.abs(x.stars - targetRating) - Math.abs(y.stars - targetRating),
   )
   const picked = ordered.slice(0, count)
   const pickedIds = new Set(picked.map((p) => p.id))

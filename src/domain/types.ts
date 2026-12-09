@@ -4,7 +4,8 @@ export type TeamSide = 'A' | 'B'
 export interface RatedPlayer {
   id: string
   name: string
-  rating: number
+  /** Level from 0 to 5 stars. */
+  stars: number
 }
 
 export type DrawMode = 'arrival' | 'balanced' | 'technical'
