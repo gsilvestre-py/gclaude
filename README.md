@@ -26,6 +26,10 @@ App para organizar peladas pelo celular: lista de chegada, sorteio de times, par
 - **Histórico**: partidas por dia ou período, detalhes, edição e exclusão de lances (placar e resultados são recalculados). Exclusão de uma partida ou de todas as do período (útil para apagar testes); estatísticas e ranking deixam de contá-las.
 - **Apagar testes**: exclua as partidas no Histórico; depois os peladeiros de teste podem ser excluídos em Peladeiros.
 - **Estatísticas e Ranking**: Vitória = 3, Empate = 1, Gol = 0,5, Assistência = 0,3.
+  - **Gerar imagem**: o ranking do período em PNG para o WhatsApp (1080 px, formato 4:5). Se não couber, continua em mais imagens; dá para compartilhar todas juntas ou baixar.
+- **Lista de cobrança** (administradores): quem esteve na pelada, numerado, com o valor e a chave Pix, para copiar ou mandar no WhatsApp. Fica na tela Partidas (durante a pelada e, depois de encerrar, a da última pelada) e no Histórico, ao escolher um dia.
+  - Entra quem marcou chegada e quem jogou alguma partida, na ordem de chegada (ou de A a Z). Dá para desmarcar quem não paga naquele dia.
+  - O valor e a chave Pix ficam guardados no aparelho para a próxima pelada.
 - **Configurações**: jogadores por time, número de tempos, limite de gols, contar gols contra, manter a tela ligada.
 
 ## Correções em relação ao app antigo

@@ -49,6 +49,7 @@ export interface MatchDay {
   group_id: string
   played_on: string
   status: 'open' | 'closed'
+  closed_at?: string | null
 }
 
 export interface QueueEntry {

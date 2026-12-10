@@ -16,15 +16,17 @@ export const keys = {
   stats: (groupId: string, from: string, to: string) => ['stats', groupId, from, to] as const,
   matchLink: (dayId: string) => ['match-link', dayId] as const,
   dayGuests: (dayId: string) => ['day-guests', dayId] as const,
+  attendance: (dayIds: readonly string[]) => ['attendance', ...dayIds] as const,
+  lastClosedDay: (groupId: string) => ['last-closed-day', groupId] as const,
 }
 
 /** Which cached queries to refresh when a table changes (used by realtime). */
 export const invalidatedBy: Record<string, string[]> = {
   players: ['players'],
-  match_days: ['match-day'],
-  queue_entries: ['queue'],
-  matches: ['active-match', 'last-finished', 'day-games', 'match-dates', 'history', 'match', 'stats'],
-  match_players: ['lineup', 'day-games', 'match', 'stats'],
+  match_days: ['match-day', 'last-closed-day'],
+  queue_entries: ['queue', 'attendance'],
+  matches: ['active-match', 'last-finished', 'day-games', 'match-dates', 'history', 'match', 'stats', 'attendance'],
+  match_players: ['lineup', 'day-games', 'match', 'stats', 'attendance'],
   match_events: ['events', 'match', 'stats', 'active-match', 'history'],
   match_day_links: ['match-link'],
   match_day_guests: ['day-guests'],

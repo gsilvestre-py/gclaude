@@ -134,7 +134,7 @@ export function useMatchActions(state: MatchState) {
       if (!day) return
       const ok = await confirm({
         title: `Tirar ${player.name} da lista?`,
-        description: 'Ele sai da fila de hoje. Se voltar, entra no fim da fila.',
+        description: 'Sai da fila de hoje. Se voltar, entra no fim da fila.',
         confirmLabel: 'Tirar da lista',
         destructive: true,
       })

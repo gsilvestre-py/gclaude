@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { ChevronDown, ChevronUp, DoorClosed, ListOrdered, Shuffle, UserPlus, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, DoorClosed, ListOrdered, ReceiptText, Shuffle, UserPlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Avatar, Badge, EmptyState } from '@/components/ui/misc'
 import { StarRating } from '@/components/ui/stars'
+import { useLastClosedDay } from '@/data/attendance'
+import { ChargeListDialog } from '@/features/charge/ChargeListDialog'
+import { peladaLabel } from '@/features/charge/label'
 import { capitalizeFirst, missingText, plural } from '@/lib/utils'
 import { PickPlayerDialog } from './dialogs'
 import type { useMatchActions } from './useMatchActions'
@@ -28,6 +31,9 @@ export function QueueTab({
 }) {
   const { day, line, match, group, gamesToday } = state
   const [arrivalOpen, setArrivalOpen] = useState(false)
+  const [charge, setCharge] = useState<{ dayIds: string[]; label: string } | null>(null)
+  // After the pelada is closed, its lista de cobrança stays one tap away.
+  const lastClosed = useLastClosedDay(group.id, isAdmin && !day)
   const n = group.players_per_team
   const inQueue = new Set(state.queueOrder)
   const notArrived = state.players.filter((p) => p.is_active && !inQueue.has(p.id))
@@ -51,6 +57,9 @@ export function QueueTab({
       footer={<Button onClick={() => setArrivalOpen(false)}>Pronto</Button>}
     />
   )
+  const chargeDialog = charge && (
+    <ChargeListDialog open onClose={() => setCharge(null)} groupId={group.id} dayIds={charge.dayIds} label={charge.label} />
+  )
 
   if (!day) {
     return (
@@ -70,7 +79,16 @@ export function QueueTab({
         {state.players.length === 0 && isAdmin && (
           <p className="mt-3 text-center text-sm text-muted-foreground">Cadastre os peladeiros primeiro, na aba Peladeiros.</p>
         )}
+        {isAdmin && lastClosed.data && (
+          <div className="mt-4 flex flex-col items-center gap-1">
+            <Button variant="outline" onClick={() => setCharge({ dayIds: [lastClosed.data!.id], label: peladaLabel(lastClosed.data!.played_on) })}>
+              <ReceiptText /> Lista de cobrança
+            </Button>
+            <p className="text-xs text-muted-foreground">Da última pelada: {peladaLabel(lastClosed.data.played_on).replace('Pelada de ', '')}</p>
+          </div>
+        )}
         {arrivalDialog}
+        {chargeDialog}
       </>
     )
   }
@@ -161,11 +179,17 @@ export function QueueTab({
       </div>
 
       {isAdmin && (
-        <Button variant="ghost" className="self-center text-muted-foreground" onClick={actions.closeDay} disabled={!!matchRunning || actions.busy}>
-          <DoorClosed /> Encerrar a pelada de hoje
-        </Button>
+        <div className="flex flex-col items-center gap-1">
+          <Button variant="outline" onClick={() => setCharge({ dayIds: [day.id], label: peladaLabel(day.played_on) })}>
+            <ReceiptText /> Lista de cobrança
+          </Button>
+          <Button variant="ghost" className="text-muted-foreground" onClick={actions.closeDay} disabled={!!matchRunning || actions.busy}>
+            <DoorClosed /> Encerrar a pelada de hoje
+          </Button>
+        </div>
       )}
       {arrivalDialog}
+      {chargeDialog}
     </div>
   )
 }

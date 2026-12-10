@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { format } from 'date-fns'
+import { format, isSameDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
-import { CalendarClock, ChevronRight, Pencil, Trash2 } from 'lucide-react'
+import { CalendarClock, ChevronRight, Pencil, ReceiptText, Trash2 } from 'lucide-react'
 import { DateRangeFilter, defaultRange } from '@/components/DateRangeFilter'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm'
@@ -20,6 +20,8 @@ import { usePlayerMap } from '@/data/players'
 import type { Match, MatchEvent, MatchPlayer, Player } from '@/lib/db'
 import { errorMessage, plural } from '@/lib/utils'
 import { EVENT_EMOJI, EVENT_TEXT } from '@/features/matches/events'
+import { ChargeListDialog } from '@/features/charge/ChargeListDialog'
+import { peladaLabel } from '@/features/charge/label'
 
 /** "09/12/2026", or "09/12 a 15/12/2026" for a longer period. */
 function periodLabel({ from, to }: DateRange) {
@@ -51,6 +53,10 @@ export function HistoryPage() {
   const refreshAfterDelete = useRefreshAfterDelete()
   const [deleting, setDeleting] = useState(false)
   const shown = matches.data ?? []
+  const [chargeOpen, setChargeOpen] = useState(false)
+  // The lista de cobrança is per pelada: offered when one day is picked.
+  const oneDay = isSameDay(effective.from, effective.to)
+  const dayIds = [...new Set(shown.map((m) => m.match_day_id).filter((id): id is string => !!id))]
 
   const deleteShown = async () => {
     const count = shown.length
@@ -90,6 +96,11 @@ export function HistoryPage() {
           {shown.map((m) => (
             <MatchRow key={m.id} match={m} onOpen={() => setOpenId(m.id)} />
           ))}
+          {isAdmin && oneDay && dayIds.length > 0 && (
+            <Button variant="outline" className="mt-2 self-center" onClick={() => setChargeOpen(true)}>
+              <ReceiptText /> Lista de cobrança do dia
+            </Button>
+          )}
           {isAdmin && (
             <Button variant="ghost" className="mt-2 self-center text-destructive" onClick={deleteShown} disabled={deleting}>
               <Trash2 /> {shown.length === 1 ? 'Excluir a partida deste período' : `Excluir as ${shown.length} partidas deste período`}
@@ -98,6 +109,7 @@ export function HistoryPage() {
         </div>
       )}
       {openId && <MatchDetailDialog matchId={openId} onClose={() => setOpenId(null)} />}
+      {chargeOpen && <ChargeListDialog open onClose={() => setChargeOpen(false)} groupId={group.id} dayIds={dayIds} label={peladaLabel(effective.from)} />}
     </>
   )
 }
