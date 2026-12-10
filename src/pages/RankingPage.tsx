@@ -1,14 +1,21 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { Crown, Goal, Medal, Percent, Trophy } from 'lucide-react'
-import { DateRangeFilter, defaultRange } from '@/components/DateRangeFilter'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { Crown, Goal, ImageDown, Medal, Percent, Trophy } from 'lucide-react'
+import { DateRangeFilter, defaultRange, rangeLabel } from '@/components/DateRangeFilter'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Avatar, EmptyState, PageHeader, PageLoader } from '@/components/ui/misc'
-import { aggregatePlayers, highlights, POINTS_LABEL, sortRanking, type PlayerTotals } from '@/domain/stats'
+import { aggregatePlayers, POINTS_LABEL, sortRanking, type PlayerTotals } from '@/domain/stats'
 import { useCurrentGroup } from '@/data/group-context'
 import { useMatchDates, usePlayerStats, type DateRange } from '@/data/history'
 import { usePlayerMap } from '@/data/players'
+import { rankingHighlights, type HighlightItem } from '@/features/ranking/highlights'
 import type { Player } from '@/lib/db'
-import { cn, plural } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+
+// The image export draws on a canvas: load it only when asked for.
+const RankingShareDialog = lazy(() => import('@/features/ranking/RankingShareDialog').then((m) => ({ default: m.RankingShareDialog })))
+
+const HIGHLIGHT_ICON: Record<HighlightItem['key'], ReactNode> = { scorer: <Goal />, wins: <Trophy />, winRate: <Percent /> }
 
 const one = (n: number) => n.toFixed(1).replace('.', ',')
 
@@ -21,13 +28,25 @@ export function RankingPage() {
   const { map } = usePlayerMap(group.id)
   const totals = useMemo(() => aggregatePlayers(stats.data ?? []), [stats.data])
   const ranking = useMemo(() => [...totals].sort(sortRanking), [totals])
-  const h = highlights(totals)
+  const highlightItems = useMemo(() => rankingHighlights(totals), [totals])
+  const matchCount = useMemo(() => new Set((stats.data ?? []).map((row) => row.match_id)).size, [stats.data])
+  const [shareOpen, setShareOpen] = useState(false)
 
   if (dates.isLoading) return <PageLoader />
 
   return (
     <>
-      <PageHeader title="Ranking" description="Quem mandou bem no período" />
+      <PageHeader
+        title="Ranking"
+        description="Quem mandou bem no período"
+        actions={
+          ranking.length > 0 && (
+            <Button variant="outline" onClick={() => setShareOpen(true)}>
+              <ImageDown /> Gerar imagem
+            </Button>
+          )
+        }
+      />
       <DateRangeFilter value={effective} onChange={setRange} daysWithMatches={dates.data ?? []} />
       {stats.isLoading ? (
         <PageLoader />
@@ -36,16 +55,9 @@ export function RankingPage() {
       ) : (
         <div className="flex flex-col gap-5">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Highlight title="Artilheiro" icon={<Goal />} totals={h.scorer} players={map} value={h.scorer && plural(h.scorer.goals, 'gol')} detail={h.scorer && plural(h.scorer.assists, 'assistência')} />
-            <Highlight title="Mais vitórias" icon={<Trophy />} totals={h.mostWins} players={map} value={h.mostWins && plural(h.mostWins.wins, 'vitória')} detail={h.mostWins && plural(h.mostWins.matches, 'jogo')} />
-            <Highlight
-              title="Melhor aproveitamento"
-              icon={<Percent />}
-              totals={h.bestWinRate}
-              players={map}
-              value={h.bestWinRate && `${h.bestWinRate.winRate.toFixed(0)}%`}
-              detail={h.bestWinRate ? `${h.bestWinRate.wins}V ${h.bestWinRate.draws}E ${h.bestWinRate.losses}D` : 'mín. 2 jogos'}
-            />
+            {highlightItems.map((item) => (
+              <Highlight key={item.key} title={item.title} icon={HIGHLIGHT_ICON[item.key]} totals={item.totals} players={map} value={item.value} detail={item.detail} />
+            ))}
           </div>
 
           <Card>
@@ -95,6 +107,21 @@ export function RankingPage() {
           </Card>
         </div>
       )}
+      {shareOpen && (
+        <Suspense fallback={null}>
+          <RankingShareDialog
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            groupName={group.name}
+            range={effective}
+            periodLabel={rangeLabel(effective)}
+            matchCount={matchCount}
+            ranking={ranking}
+            highlights={highlightItems}
+            players={map}
+          />
+        </Suspense>
+      )}
     </>
   )
 }
@@ -133,7 +160,7 @@ function Highlight({
             <p className="whitespace-nowrap text-right font-display text-2xl text-primary">{value}</p>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{detail ?? 'Ninguém ainda'}</p>
+          <p className="text-sm text-muted-foreground">{detail}</p>
         )}
       </CardContent>
     </Card>
